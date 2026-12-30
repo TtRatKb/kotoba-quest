@@ -53,7 +53,7 @@ test('situation UI starts with a filtered pool and reveals model/grammar only on
     const {initGuidedPractice}=await import('../language-practice-ui.mjs');
     let pool=situations.filter(c=>c.theme==='Social');
     const api=initGuidedPractice({getItems:()=>[],getChoices:()=>({}),getSituations:()=>pool});api.update();
-    assert.equal(get('practice-start').disabled,false);
+    assert.equal(get('practice-start').disabled,false);assert.match(get('practice-source-status').textContent,/3 situations available/);
     get('practice-start').trigger('click');
     assert.equal(get('practice-revealed').hidden,true);
     assert.match(get('practice-progress').textContent,/1 of 3/);
@@ -65,6 +65,6 @@ test('situation UI starts with a filtered pool and reveals model/grammar only on
     get('practice-form').trigger('submit');
     assert.match(get('practice-feedback').textContent,/self-check/);
     get('practice-exit').trigger('click');get('practice-back').trigger('click');
-    pool=[];api.update();assert.equal(get('practice-start').disabled,true);
+    pool=[];api.update();assert.equal(get('practice-start').disabled,true);assert.match(get('practice-source-status').textContent,/No matching material/);
   }finally{delete globalThis.document;}
 });

@@ -57,5 +57,5 @@ $('skip').addEventListener('click',()=>{if(current){choices=setChoice(choices,cu
 $('reset-choices').addEventListener('click',()=>{choices={};reselect();});
 reselect();
 // Static public catalog only: never load/evaluate index.html as an app or read a save.
-fetch('./index.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('catalog unavailable');return r.text();})
+fetch('./index.html',{cache:'no-store',credentials:'omit'}).then(r=>{if(!r.ok)throw Error('catalog unavailable');return r.text();})
   .then(html=>{pack=parseCoreCatalog(html);renderCore();}).catch(()=>{pack=null;renderCore();});
