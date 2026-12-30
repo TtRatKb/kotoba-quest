@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {expressions} from '../content/language/expressions-v1.mjs';
+import {expressions} from '../content/language/expressions.mjs';
 import {planPractice,ratePractice,practiceSummary,describeTask,targetComparison} from '../language-practice.mjs';
 const selected=expressions.filter(c=>c.track!=='foundation');
 const source=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
