@@ -54,7 +54,29 @@
 <div id="conversation-closing" class="conversation-bubble" hidden><span id="conversation-closing-role" class="muted"></span><p id="conversation-closing-jp" lang="ja"></p><p id="conversation-closing-de" lang="de" class="muted"></p></div>
 <p id="conversation-summary-text"></p><p id="conversation-listen-summary" hidden></p>
 <p class="muted">Self-check only. Nothing is saved when you leave this page.</p>
+<div id="conversation-transfer-offer" class="conversation-feedback" hidden>
+<h3>Practise expressions from this conversation</h3>
+<p id="conversation-transfer-offer-text" class="muted"></p>
+<div class="conversation-actions"><button id="conversation-transfer-start" type="button">Practise suggested expressions</button><button id="conversation-transfer-all" type="button" class="secondary">Practise all encountered expressions</button></div>
+</div>
 <div class="conversation-actions"><button id="conversation-repeat" type="button">Practise again</button><button id="conversation-back" type="button" class="secondary">Choose another situation</button></div>
+</section>
+<section id="conversation-transfer-panel" hidden>
+<h3 id="conversation-transfer-title"></h3>
+<div id="conversation-transfer-question">
+<p id="conversation-transfer-instruction" class="muted"></p>
+<p id="conversation-transfer-prompt" class="conversation-jp"></p>
+<form id="conversation-transfer-form"><label for="conversation-transfer-answer">Your answer (optional)</label><textarea id="conversation-transfer-answer" rows="2" autocomplete="off"></textarea>
+<div class="conversation-actions"><button id="conversation-transfer-reveal" type="submit">Reveal example</button><button id="conversation-transfer-skip" type="button" class="secondary">Skip prompt</button></div></form>
+<div id="conversation-transfer-feedback" class="conversation-feedback" hidden>
+<h3>Compare your answer</h3>
+<p id="conversation-transfer-model" class="conversation-jp"></p><p id="conversation-transfer-translation" lang="de"></p><p class="muted">Expression from the conversation: <span id="conversation-transfer-source" lang="ja"></span></p>
+<p class="muted">Other natural responses may work. Self-check, not an SRS review.</p>
+<div class="conversation-actions"><button id="conversation-transfer-recalled" type="button">I recalled it</button><button id="conversation-transfer-practice" type="button" class="secondary">Need more practice</button></div>
+</div>
+</div>
+<p id="conversation-transfer-result" role="status" hidden></p>
+<button id="conversation-transfer-back" type="button" class="secondary">Back to conversation results</button>
 </section>
 </section>
 </main>
