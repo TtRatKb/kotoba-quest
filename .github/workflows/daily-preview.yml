@@ -25,6 +25,10 @@ on:
       - "dungeon-rpg*"
       - "dungeon-camp.html"
       - "hero-life*"
+      - "japanese-mastery*"
+      - "content/mastery/**"
+      - "tests/japanese-mastery.test.mjs"
+      - "tests/browser/japanese-mastery.cjs"
       - "conversation-studio*"
       - "conversation-recorder.mjs"
       - "conversation-quest.mjs"
@@ -102,6 +106,10 @@ on:
       - "dungeon-rpg*"
       - "dungeon-camp.html"
       - "hero-life*"
+      - "japanese-mastery*"
+      - "content/mastery/**"
+      - "tests/japanese-mastery.test.mjs"
+      - "tests/browser/japanese-mastery.cjs"
       - "conversation-studio*"
       - "conversation-recorder.mjs"
       - "conversation-quest.mjs"
@@ -176,6 +184,7 @@ jobs:
       - run: node --check dungeon-rpg.js && node --check dungeon-rpg-profile.mjs && node --check dungeon-rpg-classic.mjs && node --check dungeon-rpg-effects.mjs && node --check dungeon-rpg-view.mjs && node --check tests/browser/dungeon-rpg.cjs
       - run: node --check hero-life.js && node --check hero-life-core.mjs && node --check hero-life-view.mjs && node --check content/hero/side-stories-v1.mjs && node --check tests/browser/hero-life.cjs
       - run: node --check conversation-studio.js && node --check conversation-studio-core.mjs && node --check conversation-studio-view.mjs && node --check conversation-recorder.mjs && node --check conversation-quest.mjs && node --check tests/browser/conversation-studio.cjs
+      - run: node --check japanese-mastery.js && node --check japanese-mastery-core.mjs && node --check japanese-mastery-view.mjs && node --check content/mastery/forms-v1.mjs && node --check tests/browser/japanese-mastery.cjs
       - run: node --test tests/*.test.mjs
       - run: node scripts/validate-daily-original-contexts.mjs
       - run: node scripts/audit-daily-streak-isolation.mjs

@@ -1,9 +1,9 @@
 # Kotoba Quest Reimagined – Anforderungsregister
-Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K6-Vorschau, K6-Basis main cc887ad · P0-Sicherheitsfreigabe ausstehend
+Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K7-Vorschau, K7-Basis main eaaa6c6 · P0-Sicherheitsfreigabe ausstehend
 
-Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K6-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K7–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
+Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K7-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
 
-**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); K4 separat: [Build Camp](KOTOBA_QUEST_K4_RPG_PROGRESSION.md); K5 separat: [Hero Life](KOTOBA_QUEST_K5_HERO_LIFE.md); K6 separat: [Conversation Studio](KOTOBA_QUEST_K6_CONVERSATION_STUDIO.md); keine Freigabe für K7+.
+**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); K4 separat: [Build Camp](KOTOBA_QUEST_K4_RPG_PROGRESSION.md); K5 separat: [Hero Life](KOTOBA_QUEST_K5_HERO_LIFE.md); K6 separat: [Conversation Studio](KOTOBA_QUEST_K6_CONVERSATION_STUDIO.md); K7 separat: [Japanese Mastery](KOTOBA_QUEST_K7_JAPANESE_MASTERY.md); keine Freigabe für K8.
 
 ## KQ-K0-SAFE · P0
 **Anforderung:** Vollständige Datensicherung und Kanji-Forensik nach Migration Handoff §§3–8.
@@ -219,7 +219,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Review-Anzahl als Kompetenzscore oder frei erfundene Werte.
 
-**Implementierungsort:** K7 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** `japanese-mastery.html`, `japanese-mastery{.js,-core.mjs,-view.mjs,.css}`, `content/mastery/forms-v1.mjs`; Daily/Language Lab Navigation. **Status:** TEILWEISE. **Nachweis:** [K7](KOTOBA_QUEST_K7_JAPANESE_MASTERY.md), `tests/japanese-mastery.test.mjs`. Zwei originäre editorial parallele Transferformen; sechs getrennte Evidenzbereiche, Datum, Bedingungen, Unsicherheit, keine erfundenen Werte oder Review-/XP-Kompetenzscores und keine JLPT-Zertifizierung. Sprechen/Schreiben Selbstbericht, Hörverstehen nur lokale TTS bei unabhängiger Aufgabe. Vergleich begrenzter Aufgabenbeobachtungen, keine validierte Kompetenzmessung. Fünf Challenges separat. Report-Export/Import explizit, rein seitenlokal. Nicht erfüllt/ungeprüft: validierter langfristiger Kompetenzgewinn, externe Bewertung offener Aufgaben, reale Audio-/Browser-/Geräte-QA und persistente Integration (P0 gesperrt).
 
 ## KQ-K8-QA · P0
 **Anforderung:** Mobile/Desktop QA, Life-RPG-Integration und Regression.
