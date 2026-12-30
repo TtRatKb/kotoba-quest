@@ -64,7 +64,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** XP als Sprachkompetenz oder erfundene Prozentwerte.
 
-**Implementierungsort:** docs/KOTOBA_QUEST_K1_LANGUAGE_LAB.md; language-lab.*; language-lab-ui.mjs; content/language/expressions-v1.mjs; tests/language-lab.test.mjs. **Status:** TEILWEISE. **Nachweis:** Lab trennt exakten Zielabruf von freier Selbstprüfung im Transferkontext, keine XP/Kompetenzwerte. Hören, persistente getrennte Evidenz und adaptive Auswahl nach realen Schwächen/Fälligkeit/Zeitrahmen offen.
+**Implementierungsort:** docs/KOTOBA_QUEST_K1_LANGUAGE_LAB.md; language-lab.*; language-lab-ui.mjs; content/language/expressions-v1.mjs; tests/language-lab.test.mjs. **Status:** TEILWEISE. **Nachweis:** Guided Practice: language-practice.mjs / language-practice-ui.mjs; 4 getrennte selbstberichtete Stränge (Bedeutung, aktiver Abruf, Kontext-Cloze mit optionalem Transfer, lokale synthetische Hörbeispiele bei Verfügbarkeit); unbekannt bleibt unbekannt. 4/8/12 Ausdrücke, adaptive Wahl nach Schwächen/Priorität und verzögerte begrenzte Retry-Aufgaben. Keine XP/Kompetenzwerte. Reale Geräte-Hörtests, evidenzbasierte Langzeitmessung, persistente Evidenz, tatsächliche Fälligkeit, verlässlicher Transfer offen.
 
 ## KQ-K1-CONTROL · P1
 **Anforderung:** Automatische Vorschläge mit Skip, Priorisieren und Ausschluss bekannter Wörter.
@@ -73,7 +73,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Skip als Burned markieren oder Karte löschen.
 
-**Implementierungsort:** docs/KOTOBA_QUEST_K1_LANGUAGE_LAB.md; language-lab.*; language-lab-ui.mjs; content/language/expressions-v1.mjs; tests/language-lab.test.mjs. **Status:** TEILWEISE. **Nachweis:** selectExpressions/setChoice, UI und 6 Tests; reversible Priorität/Skip/Known nur innerhalb geöffneter Session, keine Löschung/Stage-Änderung. Persistente Vorschläge/Ausschlüsse und tatsächliche Fortschrittsanbindung offen.
+**Implementierungsort:** docs/KOTOBA_QUEST_K1_LANGUAGE_LAB.md; language-lab.*; language-lab-ui.mjs; content/language/expressions-v1.mjs; tests/language-lab.test.mjs. **Status:** TEILWEISE. **Nachweis:** selectExpressions/setChoice, UI und 6 Tests; reversible Priorität/Skip/Known nur innerhalb geöffneter Session, keine Löschung/Stage-Änderung. Guided Practice übernimmt Filter/Skip/Priorität, wählt schwächere oder noch nicht geprüfte Stränge und lässt frühes Beenden zu. Alle Entscheidungen bleiben reversibel bzw. flüchtig, persistente Vorschläge/Ausschlüsse und tatsächliche Fortschrittsanbindung offen.
 
 ## KQ-K2-DAILY · P1
 **Anforderung:** Englische UI, mobile Daily Experience mit Quick/Daily/Deep Dive.

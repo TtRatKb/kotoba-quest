@@ -3,6 +3,10 @@ name: Kotoba Daily preview regression
 on:
   pull_request:
     paths:
+      - "language-lab*.*"
+      - "language-practice*.*"
+      - "content/language/**"
+      - "tests/language*.test.mjs"
       - "daily.html"
       - "daily.css"
       - "daily.js"
@@ -55,6 +59,10 @@ on:
   push:
     branches: [main]
     paths:
+      - "language-lab*.*"
+      - "language-practice*.*"
+      - "content/language/**"
+      - "tests/language*.test.mjs"
       - "daily.html"
       - "daily.css"
       - "daily.js"

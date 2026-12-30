@@ -1,8 +1,10 @@
 import {expressions} from './content/language/expressions-v1.mjs';
+import {initGuidedPractice} from './language-practice-ui.mjs';
 import {parseCoreCatalog,matchCore,selectExpressions,setChoice,evaluateCloze} from './language-lab.mjs';
 
 const $ = id=>document.getElementById(id);
 let choices={}, pack=null, current=null, visible=[];
+const practice=initGuidedPractice({getItems:()=>visible,getChoices:()=>choices});
 const txt=(id,value)=>{$(id).textContent=value;};
 function action(label,fn,selected=false){
   const b=document.createElement('button');b.type='button';b.className='secondary';
@@ -11,7 +13,7 @@ function action(label,fn,selected=false){
 }
 function renderLists(){
   visible=selectExpressions({track:$('track').value,theme:$('theme').value,choices});
-  txt('queue-count',visible.length+' expressions available');
+  txt('queue-count',visible.length+' expressions available');practice.update();
   $('items').replaceChildren(...visible.map(c=>action(c.context+(choices[c.id]==='priority'?' · priority':''),()=>show(c.id),c.id===current?.id)));
   $('excluded').replaceChildren(...expressions.filter(c=>choices[c.id]==='excluded').map(c=>action('Restore '+c.word,()=>{
     choices=setChoice(choices,c.id,'normal');reselect();
