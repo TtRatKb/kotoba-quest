@@ -11,7 +11,32 @@
 <header class="top"><a href="./daily.html">← Kotoba Daily</a><span>言葉 / Language Lab</span></header>
 <main>
 <section class="intro"><div><h1>Japanese for real life</h1><p>Practise useful expressions, conversational shortcuts and intermediate vocabulary in context.</p></div><p class="notice">Practice only · no SRS or account changes. Choices last until you leave this page.</p></section>
-<div class="layout">
+<section id="practice-launch" class="panel practice-launch">
+<div><h2>Guided practice</h2><p class="muted">Mix understanding, active recall and context. Revisit difficult expressions after other prompts.</p></div>
+<label for="practice-length">Expressions per session</label>
+<select id="practice-length"><option value="4">4 · Quick</option><option value="8" selected>8 · Standard</option><option value="12">12 · Longer</option></select>
+<button id="practice-start" type="button">Start practice</button>
+<p id="practice-audio-status" class="muted"></p>
+</section>
+<section id="practice-panel" class="panel practice-panel" hidden>
+<div class="study-top"><span id="practice-progress" role="status" class="chip"></span><button id="practice-exit" class="secondary" type="button">End session</button></div>
+<div id="practice-question">
+<h2 id="practice-title"></h2><p id="practice-instruction" class="muted"></p>
+<p id="practice-prompt" class="japanese"></p>
+<button id="practice-play" type="button" class="secondary" hidden>Play Japanese</button>
+<p id="practice-audio-error" role="status" class="muted" hidden></p>
+<form id="practice-form"><label for="practice-answer">Your answer (optional)</label><input id="practice-answer" autocomplete="off"><button id="practice-reveal" type="submit">Reveal answer</button></form>
+<div id="practice-revealed" hidden>
+<p id="practice-feedback" role="status"></p><h3 id="practice-target" class="word"></h3>
+<p id="practice-word" lang="ja"></p><p id="practice-meaning" lang="de"></p><p id="practice-example" lang="ja"></p><p id="practice-translation" lang="de" class="muted"></p>
+<details><summary>Try a new situation</summary><p id="practice-transfer"></p><label for="practice-own">Your own sentence (self-check)</label><textarea id="practice-own" lang="ja" rows="2"></textarea></details>
+<div class="actions"><button id="practice-recalled" type="button">I recalled it</button><button id="practice-again" class="secondary" type="button">Need more practice</button></div>
+</div>
+<button id="practice-skip" type="button" class="secondary">Skip prompt</button>
+</div>
+<div id="practice-summary" hidden><h2 id="practice-summary-title">Session complete</h2><p id="practice-summary-text"></p><ul id="practice-strands" class="practice-strands" aria-label="Self-checked prompts by exercise type"><li id="practice-strand-meaning"></li><li id="practice-strand-production"></li><li id="practice-strand-context"></li><li id="practice-strand-listening"></li></ul><p class="muted">Your answers are self-checks for this page only, not SRS reviews or a proficiency score.</p><div class="actions"><button id="practice-restart" type="button">Another session</button><button id="practice-back" class="secondary" type="button">Back to expressions</button></div></div>
+</section>
+<div id="browse-layout" class="layout">
 <aside class="panel">
 <h2>Choose what to practise</h2>
 <label for="track">Learning path</label>
