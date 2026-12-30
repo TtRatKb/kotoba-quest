@@ -1,10 +1,11 @@
+import {planConversationTransfer,startConversationTransfer,rateConversationTransfer,transferSummary} from './language-lab-conversation-transfer.mjs';
 import {conversations} from './content/language/conversations-v1.mjs';
 import {startConversation,revealTurn,advanceTurn,endConversation,conversationSummary,completePlayback,revealListeningSupport,rateListening,responseReady,listeningSummary} from './language-lab-conversation.mjs';
 
 export function initConversations(){
   const $=id=>document.getElementById('conversation-'+id);
   const text=(id,value)=>{$(id).textContent=value;};
-  let session=null,composing=false,generation=0,activeSpeech=false;
+  let session=null,composing=false,generation=0,activeSpeech=false,transfer=null,transferRevealed=false,transferComposing=false;
   const synth=globalThis.speechSynthesis;
   function localVoice(){
     try{return (synth?.getVoices?.()||[]).find(v=>v.localService===true&&/^ja(?:[-_]|$)/i.test(v.lang))||null;}
@@ -88,7 +89,7 @@ export function initConversations(){
     }));
   }
   function render(){
-    stopSpeech();const scene=session.scene;renderHistory();
+    stopSpeech();transfer=null;$('transfer-panel').hidden=true;$('history').hidden=false;const scene=session.scene;renderHistory();
     text('title',scene.title);text('goal',scene.goal);
     $('launch').hidden=true;$('panel').hidden=false;
     const complete=session.phase==='complete';$('current').hidden=complete;$('summary').hidden=!complete;$('end').hidden=complete;
@@ -109,6 +110,9 @@ export function initConversations(){
       }
       $('closing').hidden=session.ended;
       if(!session.ended){text('closing-role',scene.role);text('closing-jp',scene.closing);text('closing-de',scene.closingDE);}
+      const suggested=planConversationTransfer(session),all=planConversationTransfer(session,{all:true});
+      $('transfer-offer').hidden=!all.length;$('transfer-start').hidden=!suggested.length;
+      text('transfer-offer-text',suggested.length?suggested.length+' suggested prompts from turns you marked difficult. These are editorial suggestions in new contexts, not a diagnosis of a specific word. Comprehension prompts use reading.':'No difficulty was self-reported. You can optionally practise the encountered expressions in new contexts.');
       $('repeat').focus?.();return;
     }
     const turn=scene.turns[session.index];
@@ -163,6 +167,50 @@ export function initConversations(){
     if(!session)return;const next=advanceTurn(session,rating);if(next===session)return;
     session=next;render();
   }
+  function renderTransfer(){
+    if(!transfer)return;
+    $('summary').hidden=true;$('history').hidden=true;$('transfer-panel').hidden=false;
+    $('transfer-question').hidden=transfer.finished;$('transfer-result').hidden=!transfer.finished;
+    transferRevealed=false;transferComposing=false;
+    for(const id of ['transfer-model','transfer-translation','transfer-source'])text(id,'');
+    $('transfer-feedback').hidden=true;$('transfer-answer').value='';$('transfer-answer').readOnly=false;$('transfer-reveal').disabled=false;
+    if(transfer.finished){
+      const summary=transferSummary(transfer);
+      text('progress','Transfer practice complete');text('transfer-title','Practice complete');
+      text('transfer-result',summary.reviewed+' self-checked · '+summary.skipped+' skipped · '+summary.retries+' delayed retries · '+summary.needsPractice+' still need practice.');
+      $('transfer-back').focus?.();return;
+    }
+    const task=transfer.tasks[transfer.index],card=task.card,understand=card.strand==='meaning';
+    text('progress','Transfer '+(transfer.index+1)+' of '+transfer.tasks.length+(task.retry?' · delayed retry':''));
+    text('transfer-title',understand?'Understand in a new context':'Use the expression in a new context');
+    text('transfer-instruction',understand?'Recall the German meaning of the Japanese sentence.':'Formulate a Japanese response to this situation.');
+    text('transfer-prompt',card.prompt);$('transfer-prompt').setAttribute('lang',understand?'ja':'de');
+    $('transfer-answer').setAttribute('lang',understand?'de':'ja');$('transfer-answer').focus?.();
+  }
+  function beginTransfer(all){
+    if(!session||session.phase!=='complete'||transfer)return;
+    const cards=planConversationTransfer(session,{all});if(!cards.length)return;
+    stopSpeech();transfer=startConversationTransfer(cards);renderTransfer();
+  }
+  $('transfer-start').addEventListener('click',()=>beginTransfer(false));
+  $('transfer-all').addEventListener('click',()=>beginTransfer(true));
+  $('transfer-answer').addEventListener('compositionstart',()=>{transferComposing=true;});
+  $('transfer-answer').addEventListener('compositionend',()=>{transferComposing=false;});
+  $('transfer-form').addEventListener('submit',e=>{
+    e.preventDefault();if(!transfer||transfer.finished||transferRevealed||transferComposing)return;
+    const card=transfer.tasks[transfer.index].card;transferRevealed=true;
+    text('transfer-model',card.answer);$('transfer-model').setAttribute('lang',card.strand==='meaning'?'de':'ja');
+    text('transfer-translation',card.translation||'');text('transfer-source',card.source);
+    $('transfer-feedback').hidden=false;$('transfer-answer').readOnly=true;$('transfer-reveal').disabled=true;$('transfer-recalled').focus?.();
+  });
+  function nextTransfer(rating){
+    if(!transfer||transfer.finished||transferComposing||(rating!=='skipped'&&!transferRevealed))return;
+    transfer=rateConversationTransfer(transfer,rating);renderTransfer();
+  }
+  $('transfer-recalled').addEventListener('click',()=>nextTransfer('recalled'));
+  $('transfer-practice').addEventListener('click',()=>nextTransfer('practice'));
+  $('transfer-skip').addEventListener('click',()=>nextTransfer('skipped'));
+  $('transfer-back').addEventListener('click',()=>{if(transfer)render();});
   $('recalled').addEventListener('click',()=>advance('recalled'));
   $('practice').addEventListener('click',()=>advance('practice'));
   $('continue').addEventListener('click',()=>advance('skipped'));
