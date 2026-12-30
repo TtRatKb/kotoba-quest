@@ -28,6 +28,6 @@ export function dailyExperienceHome({state,day,now,streak,safe}){
     <a class="k2-link" href="./language-lab.html"><strong>Language Lab</strong><span>Expressions, listening &amp; context</span></a>
     <a class="k2-link" href="./voice-cards.html"><strong>Voice cards</strong><span>Speak or type</span></a>
   </section>
-  <section class="panel k2-community"><h2>Messages &amp; social events</h2><p>No new story or social event system is connected in this preview. Existing story progress stays in Kotoba Quest.</p><a href="${safe(state.mainApp)}">Open Kotoba Quest</a></section>
+  <section class="panel k2-community"><h2>Messages &amp; social events</h2><p>Open the Hero Life side-story preview: private chats, group plans and optional outings. Your original story stays separate.</p><a href="./hero-life.html">Open Hero Life</a> · <a href="${safe(state.mainApp)}">Original story</a></section>
   <h2 class="k2-classic-heading">Classic practice</h2>`;
 }
