@@ -25,6 +25,13 @@ on:
       - "dungeon-rpg*"
       - "dungeon-camp.html"
       - "hero-life*"
+      - "conversation-studio*"
+      - "conversation-recorder.mjs"
+      - "conversation-quest.mjs"
+      - "language-lab.html"
+      - "language-lab-conversation.html"
+      - "tests/conversation-studio.test.mjs"
+      - "tests/browser/conversation-studio.cjs"
       - "content/hero/**"
       - "tests/hero-life.test.mjs"
       - "tests/browser/hero-life.cjs"
@@ -95,6 +102,13 @@ on:
       - "dungeon-rpg*"
       - "dungeon-camp.html"
       - "hero-life*"
+      - "conversation-studio*"
+      - "conversation-recorder.mjs"
+      - "conversation-quest.mjs"
+      - "language-lab.html"
+      - "language-lab-conversation.html"
+      - "tests/conversation-studio.test.mjs"
+      - "tests/browser/conversation-studio.cjs"
       - "content/hero/**"
       - "tests/hero-life.test.mjs"
       - "tests/browser/hero-life.cjs"
@@ -161,6 +175,7 @@ jobs:
       - run: node --check dungeon-tactical.js && node --check dungeon-tactical-engine.mjs && node --check dungeon-tactical-language.mjs && node --check dungeon-tactical-view.mjs && node --check tests/browser/dungeon-tactical.cjs
       - run: node --check dungeon-rpg.js && node --check dungeon-rpg-profile.mjs && node --check dungeon-rpg-classic.mjs && node --check dungeon-rpg-effects.mjs && node --check dungeon-rpg-view.mjs && node --check tests/browser/dungeon-rpg.cjs
       - run: node --check hero-life.js && node --check hero-life-core.mjs && node --check hero-life-view.mjs && node --check content/hero/side-stories-v1.mjs && node --check tests/browser/hero-life.cjs
+      - run: node --check conversation-studio.js && node --check conversation-studio-core.mjs && node --check conversation-studio-view.mjs && node --check conversation-recorder.mjs && node --check conversation-quest.mjs && node --check tests/browser/conversation-studio.cjs
       - run: node --test tests/*.test.mjs
       - run: node scripts/validate-daily-original-contexts.mjs
       - run: node scripts/audit-daily-streak-isolation.mjs
