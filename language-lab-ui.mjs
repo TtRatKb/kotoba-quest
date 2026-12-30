@@ -1,10 +1,11 @@
+import {situations} from './content/language/situations-v1.mjs';
 import {expressions} from './content/language/expressions-v1.mjs';
 import {initGuidedPractice} from './language-practice-ui.mjs';
 import {parseCoreCatalog,matchCore,selectExpressions,setChoice,evaluateCloze} from './language-lab.mjs';
 
 const $ = id=>document.getElementById(id);
 let choices={}, pack=null, current=null, visible=[];
-const practice=initGuidedPractice({getItems:()=>visible,getChoices:()=>choices});
+const practice=initGuidedPractice({getItems:()=>visible,getChoices:()=>choices,getSituations:()=>situations.filter(c=>!$('theme').value||$('theme').value==='all'||c.theme===$('theme').value)});
 const txt=(id,value)=>{$(id).textContent=value;};
 function action(label,fn,selected=false){
   const b=document.createElement('button');b.type='button';b.className='secondary';

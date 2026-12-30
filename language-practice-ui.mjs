@@ -1,6 +1,6 @@
 import {planPractice,ratePractice,practiceSummary,describeTask,targetComparison} from './language-practice.mjs';
 
-export function initGuidedPractice({getItems,getChoices}){
+export function initGuidedPractice({getItems,getChoices,getSituations=()=>[]}){
   const $=id=>document.getElementById(id);
   const txt=(id,value)=>{$(id).textContent=value;};
   let session=null,evidence={},round=0,revealed=false,heard=false,generation=0,activeSpeech=false,composing=false;
@@ -25,8 +25,8 @@ export function initGuidedPractice({getItems,getChoices}){
     $('practice-question').hidden=true;$('practice-summary').hidden=false;$('practice-exit').hidden=true;
     txt('practice-summary-title',ended?'Session ended':'Session complete');
     const s=practiceSummary(session);
-    txt('practice-progress',s.items+' expressions practised');
-    txt('practice-summary-text',s.reviewed+' prompts self-checked · '+s.retries+' delayed retries · '+s.skipped+' skipped. '+s.needsPractice+' expression/skill pairs still need practice.');
+    txt('practice-progress',s.items+' items practised');
+    txt('practice-summary-text',s.reviewed+' prompts self-checked · '+s.retries+' delayed retries · '+s.skipped+' skipped. '+s.needsPractice+' item/skill pairs still need practice.');
     for(const [strand,label] of Object.entries({meaning:'Understanding',production:'Active recall',context:'Context practice',listening:'Listening'})){
       txt('practice-strand-'+strand,s.strands[strand]?label+' · '+s.strands[strand]+' self-checked':label+' · not practised');
     }
@@ -48,8 +48,16 @@ export function initGuidedPractice({getItems,getChoices}){
     $('practice-reveal').disabled=task.strand==='listening';
     if(task.strand==='listening')$('practice-play').focus?.();else $('practice-answer').focus?.();
   }
+  function selectedItems(){
+    const mode=$('practice-mode').value;
+    if(mode==='situations')return getSituations();
+    if(mode==='mixed')return [...getItems(),...getSituations()];
+    return getItems();
+  }
+  $('practice-mode').addEventListener('change',()=>update());
+  function update(){ $('practice-start').disabled=!selectedItems().length; }
   function start(){
-    const items=getItems();if(!items.length)return;
+    const items=selectedItems();if(!items.length)return;
     session=planPractice(items,{length:Number($('practice-length').value)||8,evidence,choices:getChoices(),audio:canListen(),round:round++});
     $('practice-panel').hidden=false;$('practice-launch').hidden=true;$('browse-layout').hidden=true;
     render();
@@ -80,8 +88,17 @@ export function initGuidedPractice({getItems,getChoices}){
     const c=task.card,d=describeTask(task),comparison=targetComparison(task,$('practice-answer').value);
     revealed=true;stopSpeech();
     txt('practice-feedback',comparison==='target'?'Target form matched. Compare the full example.':comparison==='compare'?'Compare with the target form; other natural answers may fit.':'Compare your answer with the example, then self-check.');
-    txt('practice-target',d.answer);txt('practice-word',c.word+'（'+c.reading+'）');
-    txt('practice-meaning',c.meanings.join(' · '));txt('practice-example',c.example);txt('practice-translation',c.translation);txt('practice-transfer',c.transfer);
+    txt('practice-target',d.answer);
+    if(c.kind==='dialogue'){
+      txt('practice-word',c.grammar);txt('practice-meaning',c.note);
+      txt('practice-example',c.lead+'\n'+c.response);
+      txt('practice-translation',(task.strand==='context'?c.modelTranslation+'\n\n':'')+c.translation);
+      txt('practice-transfer',c.transfer);
+    }else{
+      txt('practice-word',c.word+'（'+c.reading+'）');
+      txt('practice-meaning',c.meanings.join(' · '));txt('practice-example',c.example);txt('practice-translation',c.translation);txt('practice-transfer',c.transfer);
+    }
+    $('practice-target').setAttribute('lang',task.strand==='production'||task.strand==='context'?'ja':'de');
     $('practice-revealed').hidden=false;$('practice-play').hidden=true;
     $('practice-reveal').disabled=true;$('practice-answer').readOnly=true;
     $('practice-recalled').focus?.();
@@ -95,5 +112,5 @@ export function initGuidedPractice({getItems,getChoices}){
   $('practice-recalled').addEventListener('click',()=>next('recalled'));
   $('practice-again').addEventListener('click',()=>next('practice'));
   $('practice-skip').addEventListener('click',()=>next('skipped'));
-  return {update(){ $('practice-start').disabled=!getItems().length; }};
+  return {update};
 }
