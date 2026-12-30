@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language Lab · Kotoba Quest</title>
+<link rel="stylesheet" href="./language-lab.css">
+<script type="module" src="./language-lab-ui.mjs"></script>
+</head>
+<body>
+<header class="top"><a href="./daily.html">← Kotoba Daily</a><span>言葉 / Language Lab</span></header>
+<main>
+<section class="intro"><div><h1>Japanese for real life</h1><p>Practise useful expressions, conversational shortcuts and intermediate vocabulary in context.</p></div><p class="notice">Practice only · no SRS or account changes. Choices last until you leave this page.</p></section>
+<div class="layout">
+<aside class="panel">
+<h2>Choose what to practise</h2>
+<label for="track">Learning path</label>
+<select id="track"><option value="recommended">Recommended · intermediate & natural</option><option value="intermediate">Intermediate vocabulary</option><option value="natural">Natural Japanese</option><option value="expressions">Expressions</option><option value="foundation">Foundation refresh (optional)</option><option value="all">All expressions</option></select>
+<label for="theme">Theme</label>
+<select id="theme"><option value="all">All themes</option><option>Social</option><option>Daily life</option><option>Work &amp; study</option><option>Travel</option></select>
+<p id="queue-count" class="muted" role="status"></p>
+<div id="items" class="items"></div>
+<button id="reset-choices" type="button" class="secondary">Clear session choices</button>
+<details><summary>Skipped / known for now</summary><div id="excluded"></div></details>
+</aside>
+<section class="panel study" aria-labelledby="study-title">
+<div id="study-empty" hidden><h2>No expressions selected</h2><p>Change your filters or restore a skipped expression.</p></div>
+<div id="study-content">
+<div class="study-top"><span id="register" class="chip"></span><span id="core-match" class="muted"></span></div>
+<h2 id="study-title">Context recall</h2>
+<p id="situation" class="situation"></p>
+<p id="cloze" lang="ja" class="japanese"></p>
+<form id="answer-form"><label for="answer">Complete the Japanese sentence</label><div class="input-row"><input id="answer" autocomplete="off" lang="ja" aria-describedby="hint"><button type="submit">Check</button></div><p id="hint" class="muted">Try to recall the expression before revealing it. Other natural answers may exist.</p></form>
+<p id="result" role="status" hidden></p>
+<button id="reveal" type="button" class="secondary">Reveal expression</button>
+<div id="solution" hidden>
+<h3 id="word" lang="ja" class="word"></h3><p id="reading" class="muted" lang="ja"></p><p id="meanings" class="meanings"></p>
+<p><strong>Common pattern</strong> <span id="collocation" lang="ja"></span></p>
+<div class="example"><p id="example" lang="ja"></p><p id="translation"></p></div>
+<h3>Try a new situation</h3><p id="transfer"></p>
+<label for="production">Your own Japanese sentence (optional, self-check)</label><textarea id="production" rows="2" lang="ja"></textarea>
+<p class="muted">Use the expression in your own words. Open answers are not automatically graded.</p>
+</div>
+<div class="actions"><button id="next" type="button">Next expression</button><button id="priority" type="button" class="secondary">Prioritize</button><button id="skip" type="button" class="secondary">Skip / known for now</button></div>
+</div>
+</section>
+</div>
+<footer>Original learning examples · approximate intermediate relevance, not official JLPT classifications.</footer>
+</main>
+</body></html>
