@@ -1,0 +1,81 @@
+/* R1 isolated browser smoke. Never open production or execute legacy pages. */
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path'),fs=require('node:fs/promises');
+const root=path.resolve(__dirname,'../..');
+const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMeanings:['test']}],kanjiPilot:{progress:{'kqk-001':{stage:2,due:321}}},grammar:{stage:3},story:{scene:'synthetic'}});
+(async()=>{
+ const server=http.createServer(async(req,res)=>{
+  const pathname=new URL(req.url,'http://localhost').pathname;
+  if(pathname!=='/journey.html'&&!pathname.startsWith('/journey/')){res.writeHead(404);res.end();return;}
+  const file=path.resolve(root,pathname.slice(1));if(!file.startsWith(root+'/')||!/\.(html|mjs|css)$/.test(file)){res.writeHead(404);res.end();return;}
+  try{res.setHeader('Content-Type',file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript');res.end(await fs.readFile(file));}catch{res.writeHead(404);res.end();}
+ });
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),args:['--no-sandbox']});
+  for(const viewport of [{width:360,height:800},{width:1280,height:850}]){
+   const context=await browser.newContext({viewport,acceptDownloads:true});const page=await context.newPage(),errors=[],requests=[],denied=[];
+   page.on('pageerror',e=>errors.push(String(e)));
+   await context.route('**/*',r=>{const url=r.request().url();requests.push(url);if(url.startsWith(origin+'/journey/')||url===origin+'/journey.html'||url.startsWith('blob:'))return r.continue();denied.push(url);return r.abort();});
+   // Seed test storage exclusively through test harness, then block all app reads/writes of storage/IDB/caches.
+   await context.addInitScript(seed=>{
+    const native={get:Storage.prototype.getItem,set:Storage.prototype.setItem};
+    if(native.get.call(localStorage,'kotobaQuestDataV3')===null)native.set.call(localStorage,'kotobaQuestDataV3',seed);
+    window.testLegacy=()=>native.get.call(localStorage,'kotobaQuestDataV3');
+    window.storageAttempts=[];
+    for(const k of ['getItem','setItem','removeItem','clear','key'])Storage.prototype[k]=()=>{window.storageAttempts.push(k);throw Error('Storage disabled');};
+    for(const k of ['open','deleteDatabase'])indexedDB[k]=()=>{window.storageAttempts.push('idb-'+k);throw Error('IDB disabled');};
+    if(window.caches)for(const k of ['open','delete','keys','match','has'])caches[k]=()=>{window.storageAttempts.push('cache-'+k);throw Error('Cache disabled');};
+    if(navigator.serviceWorker)navigator.serviceWorker.register=()=>{window.storageAttempts.push('worker');throw Error('SW disabled');};
+   },legacy);
+   const noOverflow=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow '+viewport.width+' '+page.url());
+   const heading=async name=>{await page.getByRole('heading',{level:1,name,exact:true}).waitFor();await noOverflow();};
+   const settings=async()=>{await page.locator(viewport.width<=660?'.mobile-settings':'.sidebar-bottom a[href="#settings"]').click();};
+   await page.goto(origin+'/journey.html');await heading('Dein neuer Lernweg');
+   assert.equal(await page.locator('.skill-state').count(),8);
+   assert.equal(await page.locator('a[href="./cloud.html"]').count(),2);
+   await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'skip-link');await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'main-content');
+   // Six primary routes and back.
+   for(const [route,title] of [['learn','Dein Lernpfad'],['practice','Üben'],['immersion','Immersion'],['adventure','Adventure'],['progress','Kompetenzprofil']]){
+    await page.locator('.nav a[href="#'+route+'"]').click();await heading(title);
+   }
+   await page.goBack();await heading('Adventure');
+   await page.locator('.nav a[href="#home"]').click();await heading('Dein neuer Lernweg');
+   await page.getByRole('link',{name:'Einstufung vorbereiten'}).click();await heading('Deinen Ausgangspunkt vorbereiten');
+   await page.locator('[data-variant="detailed"]').click();await heading('Placement-Session');
+   const sessionId=await page.locator('.session-host .mono').innerText();
+   await page.getByRole('button',{name:'Pausieren'}).click();await page.getByText('Pausiert',{exact:true}).waitFor();
+   await settings();await heading('Einstellungen');
+   await page.locator('#ui-language').selectOption('en');await heading('Settings');
+   await page.locator('#answer-language').selectOption('en');await page.locator('#daily-minutes').selectOption('10');
+   await page.locator('#adventure-visible').uncheck();assert.equal(await page.locator('.nav a[href="#adventure"]').count(),0);
+   await page.evaluate(()=>location.hash='adventure');await heading('Your new learning journey');
+   await page.getByRole('link',{name:'Resume preparation'}).click();await heading('Placement session');
+   assert.equal(await page.locator('.session-host .mono').innerText(),sessionId);
+   await page.getByRole('button',{name:'Resume',exact:true}).click();await page.getByText('Prepared',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'End preparation'}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();
+   assert.equal(await page.locator('.session-host .mono').innerText(),sessionId);
+   const dl=page.waitForEvent('download');await page.locator('#save-profile').click();const d=await dl;const json=await fs.readFile(await d.path(),'utf8');const saved=JSON.parse(json);
+   assert.equal(saved.activeSession.sessionId,sessionId);assert.equal(saved.preferences.uiLanguage,'en');assert.equal(saved.preferences.answerLanguage,'en');assert.equal(saved.preferences.adventureVisible,false);assert.equal(saved.preferences.dailyMinutes,10);assert.deepEqual(saved.evidence,[]);assert.deepEqual(saved.reviewRecords,[]);
+   await page.locator('#confirm-download').click();await page.getByText('File backup confirmed.',{exact:false}).waitFor();assert.equal(await page.locator('.dirty').count(),0);
+   // File is the only persistence; reload creates a distinct new profile until explicit import.
+   assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
+   await page.reload();await heading('Placement-Session');await page.getByText('Keine Session vorbereitet.').waitFor();
+   await settings();await heading('Einstellungen');
+   const upload=async content=>page.locator('#profile-file').setInputFiles({name:'profile.json',mimeType:'application/json',buffer:Buffer.from(content)});
+   await upload('{"vocabulary":[]}');await page.getByRole('alert').waitFor();assert.equal(await page.locator('#accept-import').count(),0);
+   await upload(json);await page.locator('#import-preview').waitFor();assert.equal(await page.locator('#accept-import').isDisabled(),true);
+   await page.getByRole('button',{name:'Abbrechen',exact:true}).click();assert.equal(await page.locator('#import-preview').count(),0);
+   await upload(json);await page.locator('#import-consent').check();await page.locator('#accept-import').click();await heading('Settings');
+   assert((await page.locator('main').innerText()).includes(saved.profileId));assert.equal(await page.locator('#ui-language').inputValue(),'en');assert.equal(await page.locator('#adventure-visible').isChecked(),false);
+   await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');await page.getByRole('link',{name:'Resume preparation'}).click();await heading('Placement session');
+   assert.equal(await page.locator('.session-host .mono').innerText(),sessionId);
+   await page.getByRole('button',{name:'End preparation'}).click();await page.locator('#confirm-end').click();await heading('Prepare your starting point');
+   assert.equal(await page.locator('[data-variant]').count(),2);
+   assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
+   assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
+   await context.close();
+  }
+  console.log('Journey R1 browser smoke passed at 360px and 1280px');
+ }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
+})().catch(err=>{console.error(err);process.exitCode=1;});

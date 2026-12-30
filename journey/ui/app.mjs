@@ -1,0 +1,148 @@
+import {createProfile,setPreferences,prepareSession,setSessionStatus,cancelSession,exportProfile,previewImport,acceptImport,MAX_FILE_BYTES,START_BANDS,DAILY_MINUTES} from '../profile/profile.mjs';
+import {t as translate} from './i18n.mjs';
+import {PRIMARY,routeFor} from './router.mjs';
+import {h,button,link} from './dom.mjs';
+import {sessionHost} from './session-view.mjs';
+
+const root=document.querySelector('#journey-app');
+const skip=document.querySelector('#skip-link');
+let profile=createProfile(), savedRevision=null, savedIdentity=null, downloadCandidate=null, notice=null,error=null, pending=null, consent=false, confirmEnd=false, fileRead=0;
+const t=(key,vars)=>translate(profile.preferences.uiLanguage,key,vars);
+const route=()=>routeFor(location.hash,profile.preferences.adventureVisible);
+const dirty=()=>savedIdentity!==profile.profileId||savedRevision!==profile.revision;
+const skills=['vocabularyReception','vocabularyProduction','kanji','grammar','reading','listening','speaking','writing'];
+const go=target=>{if(location.hash==='#'+target)render();else location.hash=target;};
+const invalidateImport=()=>{pending=null;consent=false;fileRead++;};
+function update(next,focus){
+ if(next!==profile){profile=next;downloadCandidate=null;invalidateImport();notice=null;error=null;}
+ render(focus);
+}
+const change=(key,value,id)=>update(setPreferences(profile,{[key]:value}),id);
+const card=(title,...children)=>h('section',{class:'panel'},h('h2',{},title),...children);
+const state=(title,body)=>h('div',{class:'state-panel'},h('h3',{},t(title)),h('p',{},t(body)));
+function externalLinks(items){
+ return card(t('existing'),h('p',{class:'muted'},t('existingHint')),h('div',{class:'extension-links'},items.map(([label,href])=>link(t(label),href,{class:'extension-link'}))));
+}
+function skillList(){
+ return h('ul',{class:'skill-grid'},skills.map(key=>h('li',{class:'skill'},h('span',{class:'skill-name'},t(key)),h('span',{class:'skill-state'},h('span',{class:'dot','aria-hidden':'true'}),t('unknown')))));
+}
+function save(){
+ try{
+  const blob=new Blob([exportProfile(profile)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=h('a',{href:url,download:'kotoba-journey-'+profile.profileId+'.json'});
+  document.body.append(a);a.click();a.remove();
+  // Only an initiated download, not proof the browser saved a file.
+  setTimeout(()=>URL.revokeObjectURL(url),30_000);
+  downloadCandidate=profile;notice='downloadStarted';error=null;
+ }catch{error='saveError';}
+ render('save-profile');
+}
+function home(){
+ return [
+  h('section',{class:'hero'},h('div',{},h('p',{class:'eyebrow'},t('today')),h('h2',{},t('newStart')),h('p',{},t('homeIntro')),
+    link(t(profile.activeSession?'resume':'readiness'),profile.activeSession?'#session':'#placement',{class:'button primary'}),h('p',{class:'small'},t('prepareHint'))),
+    h('div',{class:'hero-status'},h('span',{class:'status'},t('unknown')),h('strong',{},t('daily')),h('span',{class:'time'},t('minutes',{n:profile.preferences.dailyMinutes})),h('span',{},t('dailyHint')),link(t('editPreferences'),'#settings',{class:'text-link'}))),
+  card(t('skills'),h('p',{class:'muted'},t('unknownHint')),skillList())
+ ];
+}
+function learn(){return [h('p',{class:'page-intro'},t('learningIntro')),h('div',{class:'two-columns'},card(t('themes'),h('p',{},t('themesPending'))),card(t('subjects'),h('p',{},t('subjectsPending')))),skillList()];}
+function practice(){return [card(t('practiceTitle'),h('p',{},t('practicePending'))),externalLinks([['dailyLab','./daily.html'],['lab','./language-lab.html']])];}
+function immersion(){return [card(t('immersionTitle'),h('p',{},t('immersionPending'))),externalLinks([['conversation','./conversation-studio.html'],['lab','./language-lab.html']])];}
+function adventure(){return [card(t('adventureTitle'),h('p',{},t('adventurePending')),link(t('editPreferences'),'#settings',{class:'button secondary'})),externalLinks([['dungeon','./dungeon-modes.html'],['hero','./hero-life.html']])];}
+function progress(){return [h('div',{class:'two-columns'},card(t('jlpt'),h('p',{},t('jlptUnknown'))),card(t('canDo'),h('p',{},t('canDoUnknown')))),card(t('skills'),h('p',{class:'muted'},t('unknownHint')),skillList()),externalLinks([['mastery','./japanese-mastery.html']])];}
+function selectField(id,label,key,values){
+ const select=h('select',{id,onChange:e=>change(key,key==='dailyMinutes'?Number(e.target.value):e.target.value||null,id)},values.map(([value,name])=>h('option',{value:value??'',selected:profile.preferences[key]===value},name)));
+ return h('div',{class:'field'},h('label',{for:id},t(label)),select);
+}
+function profileMeta(p){return h('dl',{class:'meta'},h('dt',{},t('profileId')),h('dd',{class:'mono'},p.profileId),h('dt',{},t('revision')),h('dd',{},String(p.revision)));}
+function previewPanel(){
+ if(!pending)return null;
+ const p=pending.candidate;
+ const apply=()=>{
+  const result=acceptImport(profile,pending,consent);
+  if(!result.ok){error=result.error;invalidateImport();render('profile-file');return;}
+  profile=result.profile;downloadCandidate=null;savedIdentity=profile.profileId;savedRevision=profile.revision;
+  invalidateImport();confirmEnd=false;notice='loaded';error=null;render('profile-file');
+ };
+ const check=h('input',{id:'import-consent',type:'checkbox',checked:consent,onChange:e=>{consent=e.target.checked;document.querySelector('#accept-import').disabled=!consent;}});
+ return h('section',{class:'confirmation',id:'import-preview','aria-labelledby':'preview-title'},
+  h('h3',{id:'preview-title'},t('preview')),h('dl',{class:'meta'},
+   h('dt',{},t('currentId')),h('dd',{class:'mono'},profile.profileId),h('dt',{},t('candidateId')),h('dd',{class:'mono'},p.profileId),
+   h('dt',{},t('revision')),h('dd',{},String(profile.revision)),h('dt',{},t('candidateRevision')),h('dd',{},String(p.revision)),
+   h('dt',{},t('language')),h('dd',{},t(p.preferences.uiLanguage==='de'?'german':'english')),
+   h('dt',{},t('answerLanguage')),h('dd',{},t(p.preferences.answerLanguage==='de'?'german':'english')),
+   h('dt',{},t('daily')),h('dd',{},t('minutes',{n:p.preferences.dailyMinutes})),
+   h('dt',{},t('startBand')),h('dd',{},p.preferences.selfReportedStart??t('noBand')),
+   h('dt',{},t('adventure')),h('dd',{},t(p.preferences.adventureVisible?'visible':'hidden')),
+   h('dt',{},t('existingSession')),h('dd',{},p.activeSession?t(p.activeSession.variant)+' · '+t(p.activeSession.status==='paused'?'sessionPaused':'sessionPrepared'):t('none'))),
+  h('p',{class:'conflict','role':'status'},t(pending.conflict)),h('label',{class:'checkbox-row',for:'import-consent'},check,h('span',{},t('confirmImport'))),
+  h('div',{class:'actions'},button(t('accept'),apply,{id:'accept-import',class:'primary',disabled:!consent}),button(t('cancel'),()=>{invalidateImport();render('profile-file');},{class:'secondary'})));
+}
+async function inspectFile(e){
+ const file=e.target.files?.[0];invalidateImport();error=null;notice=null;
+ if(!file){render();return;}
+ const token=fileRead, baseline=profile;
+ if(file.size>MAX_FILE_BYTES){error='fileTooLarge';render('profile-file');return;}
+ let text;
+ try{text=await file.text();}catch{if(token===fileRead){error='readError';render('profile-file');}return;}
+ if(token!==fileRead||baseline!==profile)return;
+ const result=previewImport(profile,text);
+ if(result.ok)pending=result;else error=result.error;
+ render(result.ok?'import-consent':'profile-file');
+}
+function settings(){
+ const languageOptions=[['de',t('german')],['en',t('english')]];
+ return [
+  card(t('settingsTitle'),h('div',{class:'fields'},
+   selectField('ui-language','language','uiLanguage',languageOptions),
+   selectField('answer-language','answerLanguage','answerLanguage',languageOptions),
+   selectField('daily-minutes','daily','dailyMinutes',DAILY_MINUTES.map(n=>[n,t('minutes',{n})])),
+   h('div',{},selectField('start-band','startBand','selfReportedStart',[[null,t('noBand')],...START_BANDS.map(b=>[b,b])]),h('p',{class:'small muted'},t('bandHint')))),
+   h('label',{class:'checkbox-row',for:'adventure-visible'},h('input',{id:'adventure-visible',type:'checkbox',checked:profile.preferences.adventureVisible,onChange:e=>change('adventureVisible',e.target.checked,'adventure-visible')}),h('span',{},t('adventureVisible'))),h('p',{class:'small muted'},t('adventureHint'))),
+  card(t('profileInfo'),profileMeta(profile),h('p',{class:'muted'},t('legacyHint'))),
+  card(t('storage'),h('p',{},t('memory')),h('div',{class:'actions'},button(t('save'),save,{class:'primary'})),
+   h('div',{class:'field file-field'},h('label',{for:'profile-file'},t('chooseFile')),h('input',{id:'profile-file',type:'file',accept:'.json,application/json',onChange:inspectFile}),h('p',{class:'small muted'},t('fileHint'))),previewPanel())
+ ];
+}
+function placement(){
+ const p=profile.activeSession;
+ return [h('p',{class:'page-intro'},t('placementIntro')),
+  ...(p?[card(t('alreadyPrepared'),link(t('resume'),'#session',{class:'button primary'}))]:
+  [h('div',{class:'two-columns'},['quick','detailed'].map(variant=>card(t(variant),h('span',{class:'status'},t(variant+'Range')),h('p',{},t(variant+'Desc')),button(t('prepare'),()=>{update(prepareSession(profile,variant));go('session');},{class:'primary','data-variant':variant}))))]),
+  h('div',{class:'state-panel'},h('h3',{},t('sessionUnavailable')),h('p',{},t('prepareHint')))];
+}
+function session(){
+ return [sessionHost({session:profile.activeSession,t,confirmEnd,
+  onPause:()=>update(setSessionStatus(profile,'paused'),'toggle-session'),
+  onResume:()=>update(setSessionStatus(profile,'prepared'),'toggle-session'),
+  onEnd:()=>{if(!confirmEnd){confirmEnd=true;render('confirm-end');return;}confirmEnd=false;update(cancelSession(profile));go('placement');},
+  onCancelEnd:()=>{confirmEnd=false;render('end-session');}})];
+}
+const pageViews={home,learn,practice,immersion,adventure,progress,settings,placement,session};
+const pageTitles={home:'welcome',learn:'learningTitle',practice:'practice',immersion:'immersion',adventure:'adventure',progress:'progressTitle',settings:'settings',placement:'placementTitle',session:'sessionTitle'};
+function render(focus){
+ const current=route();
+ // Normalize invalid routes and disabled Adventure without touching data.
+ if(location.hash!=='#'+current)history.replaceState(null,'','#'+current);
+ document.documentElement.lang=profile.preferences.uiLanguage;document.title=t(pageTitles[current])+' · '+t('brand');
+ skip.textContent=t('skip');
+ const nav=h('nav',{'aria-label':t('nav'),class:'nav'},PRIMARY.filter(x=>x!=='adventure'||profile.preferences.adventureVisible).map(x=>link(t(x),'#'+x,{class:'nav-link','aria-current':current===x?'page':null})));
+ const sidebar=h('aside',{class:'sidebar'},link(t('brand'),'#home',{class:'brand'}),h('p',{class:'brand-sub'},t('journey')),nav,
+  h('div',{class:'sidebar-bottom'},link(t('settings'),'#settings',{class:'nav-link','aria-current':current==='settings'?'page':null}),
+   link(t('legacy'),'./cloud.html',{class:'legacy-link'})));
+ const header=h('header',{class:'topbar'},h('div',{class:'mode'},h('span',{class:'mode-dot','aria-hidden':'true'}),t('fileMode')),
+  h('div',{class:'topbar-actions'},link(t('settings'),'#settings',{class:'button secondary mobile-settings'}),button(t('save'),save,{id:'save-profile',class:'secondary'})));
+ const main=h('main',{id:'main-content',tabindex:'-1'},h('div',{class:'page-heading'},h('div',{},h('p',{class:'eyebrow'},t('candidate')),h('h1',{},t(pageTitles[current])))),
+  h('div',{class:'notice'},h('p',{},t('memory')),dirty()?h('span',{class:'dirty'},t('unsaved')):null),
+  h('div',{role:'status','aria-live':'polite',class:notice?'feedback success':'feedback'},notice?t(notice):'',
+   notice==='downloadStarted'&&downloadCandidate===profile?button(t('confirmDownload'),()=>{savedIdentity=profile.profileId;savedRevision=profile.revision;downloadCandidate=null;notice='downloadConfirmed';render('save-profile');},{class:'secondary',id:'confirm-download'}):null),
+  error?h('p',{role:'alert',class:'feedback error'},t(error)):null,
+  h('div',{class:'page-content'},pageViews[current]()),h('footer',{class:'footer'},t('legacyHint'),' ',link(t('legacy'),'./cloud.html')));
+ root.replaceChildren(h('div',{class:'layout'},sidebar,h('div',{class:'workspace'},header,main)));
+ if(focus)document.getElementById(focus)?.focus();
+}
+skip.addEventListener('click',e=>{e.preventDefault();document.getElementById('main-content')?.focus();});
+window.addEventListener('hashchange',()=>{confirmEnd=false;error=null;notice=null;invalidateImport();render('main-content');window.scrollTo(0,0);});
+window.addEventListener('beforeunload',e=>{if(dirty()&&profile.revision>0){e.preventDefault();e.returnValue='';}});
+render();
