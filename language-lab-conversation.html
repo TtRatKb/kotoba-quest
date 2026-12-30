@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mini conversations · Kotoba Quest</title>
+<link rel="stylesheet" href="./language-lab.css">
+<link rel="stylesheet" href="./language-lab-conversation.css">
+<script type="module" src="./language-lab-conversation-ui.mjs"></script>
+</head>
+<body>
+<header class="top"><a href="./language-lab.html">← Language Lab</a><span>言葉 / Language Lab</span></header>
+<main class="conversation-main">
+<section class="intro"><div><h1>Mini conversations</h1><p>Practise responding in Japanese, one turn at a time.</p></div><p class="notice">Guided roleplay · scripted continuation · no SRS or account changes.</p></section>
+<section id="conversation-launch" class="panel">
+<h2>Choose a situation</h2>
+<div id="conversation-scenes" class="conversation-scenes"></div>
+</section>
+<section id="conversation-panel" class="panel" hidden>
+<div class="study-top"><span id="conversation-progress" class="chip" role="status"></span><button id="conversation-end" class="secondary" type="button">End conversation</button></div>
+<h2 id="conversation-title"></h2>
+<p id="conversation-goal" class="muted"></p>
+<div id="conversation-history" class="conversation-history" aria-label="Previous turns"></div>
+<div id="conversation-current">
+<div class="conversation-bubble"><span id="conversation-role" class="muted"></span><p id="conversation-partner" lang="ja"></p><button id="conversation-hint" type="button" class="secondary">Show German meaning</button><p id="conversation-meaning" lang="de" hidden></p></div>
+<form id="conversation-form">
+<label for="conversation-answer" id="conversation-intent"></label>
+<textarea id="conversation-answer" lang="ja" rows="3" placeholder="日本語で答えてみよう" autocomplete="off"></textarea>
+<p class="muted" id="conversation-error" role="status" hidden>Try a response first, or reveal the model without answering.</p>
+<div class="conversation-actions"><button type="submit" id="conversation-reveal">Compare my response</button><button type="button" id="conversation-skip" class="secondary">Reveal without answering</button></div>
+</form>
+<section id="conversation-feedback" class="conversation-feedback" hidden>
+<h3>One possible response</h3>
+<p id="conversation-model" lang="ja" class="conversation-jp"></p>
+<p id="conversation-model-de" lang="de"></p>
+<p id="conversation-note" lang="de" class="muted"></p>
+<p class="muted">Other natural responses may work. The next line follows this model, not an automatic interpretation of your answer.</p>
+<div id="conversation-ratings" class="conversation-actions"><button id="conversation-recalled" type="button">I could say it</button><button id="conversation-practice" type="button" class="secondary">Need more practice</button></div>
+<button id="conversation-continue" type="button" hidden>Continue with model</button>
+</section>
+</div>
+<section id="conversation-summary" hidden>
+<h3 id="conversation-summary-title"></h3>
+<div id="conversation-closing" class="conversation-bubble" hidden><span id="conversation-closing-role" class="muted"></span><p id="conversation-closing-jp" lang="ja"></p><p id="conversation-closing-de" lang="de" class="muted"></p></div>
+<p id="conversation-summary-text"></p>
+<p class="muted">Self-check only. Nothing is saved when you leave this page.</p>
+<div class="conversation-actions"><button id="conversation-repeat" type="button">Practise again</button><button id="conversation-back" type="button" class="secondary">Choose another situation</button></div>
+</section>
+</section>
+</main>
+</body>
+</html>
