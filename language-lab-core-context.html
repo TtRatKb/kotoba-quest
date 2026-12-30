@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Core vocabulary in context · Kotoba Quest</title>
+<link rel="stylesheet" href="./language-lab.css">
+<script type="module" src="./language-lab-core-context-ui.mjs"></script>
+</head>
+<body>
+<header class="top"><a href="./language-lab.html">← Language Lab</a><span>Core vocabulary</span></header>
+<main>
+<section class="intro"><div><h1>Words in context</h1><p>Distinguish similar words through everyday Japanese sentences.</p></div><p class="notice">Practice only · no SRS, reward or account changes.</p></section>
+<p id="context-status" role="status">Verifying the public Core catalog…</p>
+<section id="context-panel" class="panel practice-panel" hidden>
+<div id="context-question">
+<div class="study-top"><span id="context-progress" class="chip" role="status"></span><button id="context-end" type="button" class="secondary">End session</button></div>
+<h2>Recall the word in context</h2>
+<p id="context-cue" lang="de" class="situation"></p>
+<p id="context-cloze" lang="ja" class="japanese"></p>
+<form id="context-form"><label for="context-answer">Complete the gap in Japanese (optional)</label><div class="input-row"><input id="context-answer" lang="ja" autocomplete="off"><button type="submit">Reveal</button></div></form>
+<div id="context-solution" hidden>
+<p class="muted">Your answer (self-check): <span id="context-own" lang="ja"></span></p>
+<h3 id="context-word" class="word" lang="ja"></h3>
+<div class="example"><p id="context-example" lang="ja"></p><p id="context-translation" lang="de"></p></div>
+<p id="context-note" lang="de"></p>
+<p class="muted">Compare with this model. Other natural answers, spellings and synonyms may fit; no automatic grading.</p>
+</div>
+<div class="actions"><button id="context-next" type="button" class="secondary">Skip</button></div>
+</div>
+<div id="context-finished" hidden><h2>Session ended</h2><p id="context-summary"></p><p class="muted">These are practice counts, not a mastery score. Nothing is saved.</p><div class="actions"><button id="context-restart" type="button">Start again</button><a href="./language-lab.html">Back to Lab</a></div></div>
+</section>
+<footer>Original editorial model sentences · candidate examples, not changes to the Core catalog.</footer>
+</main>
+</body>
+</html>
