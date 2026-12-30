@@ -1,0 +1,229 @@
+# Kotoba Quest Reimagined – Anforderungsregister
+Stand 30.12.2026 · K0-Audit auf main 322ae9f · P0-Sicherheitsfreigabe ausstehend
+
+Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. Alle K1–K8-IDs unverändert OFFEN, nicht beauftragt. K0-Gesamtfreigabe BLOCKIERT; keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
+
+## KQ-K0-SAFE · P0
+**Anforderung:** Vollständige Datensicherung und Kanji-Forensik nach Migration Handoff §§3–8.
+
+**Akzeptanz:** Rohdaten aller Storage-/IndexedDB-/Cloud-/Vault-/Bridge-Bestände mit Hash, IDs, Stages, Due-Times sichern; echte Records je Datenfluss vergleichen; isolierte Testkopie; Freigabe vor Reparatur/Deploy.
+
+**Nicht erfüllt:** Nur UI-Counts, Event-basierte erfundene Kanji, Live-Reset oder ungeprüfter Restore.
+
+**Implementierungsort:** docs/KOTOBA_QUEST_K0_AUDIT.md §§2–5; storage/kotoba-durable-storage.js; cloud.html; kotoba-backup-export.mjs; sync/*; tests/k0-forensics.test.mjs. **Status:** BLOCKIERT (P0). **Nachweis:** 4 synthetische Beobachtungstests; reale Rohdaten, vollständige Hash-/ID-/Stage-/Due-Sicherung, Zweitkopie, Recordvergleich und isolierter Restore fehlen. Bestands-Recovery synthetisiert teilweise Kanji-Records aus Events (Nicht-Erfüllung B4); nicht ausgelöst oder repariert. Keine Live-Resets, Restore, Deploy; aggregierte Counts nicht als wiederhergestellte Records gewertet.
+
+## KQ-K0-AUDIT · P0
+**Anforderung:** Aktuellen Commit und tatsächlichen Build prüfen; historische Bugs einzeln reproduzieren.
+
+**Akzeptanz:** Commit, Datenfluss, Feature-Inventar, Regressionstestmatrix und offene Blocker dokumentiert; Safari/Cloud/Performance/Cache geprüft soweit Zugriff.
+
+**Nicht erfüllt:** Oktober-Stand als aktuell ausgeben; große Rewrite ohne Audit.
+
+**Implementierungsort:** docs/KOTOBA_QUEST_K0_AUDIT.md §§1–5; tests/k0-forensics.test.mjs; tests/browser/k0-storage-audit.cjs. **Status:** TEILWEISE. **Nachweis:** main 322ae9f, fünf öffentliche Dateien bytegleich; Datenfluss/Feature-Inventar, B1–B6, Matrix, 168 Node-Tests (164 Bestand + 4 Beobachtungen). Nicht alle historischen Bugs reproduziert; echte Browser-/Safari-/Cloud-/Cache-/Performance- und visuelle QA UNGEPRÜFT (Chromium-Binary fehlt; Produktivboot gesperrt). Oktober-Stand nicht als aktuell dargestellt, kein Rewrite.
+
+## KQ-K0-ARCH · P0
+**Anforderung:** Architekturentscheidung inkrementell vs parallele Oberfläche.
+
+**Akzeptanz:** Begründete Entscheidung nach Audit; bestehende Origin, UID, Datenhoheit und Legacy-Zugriff bleiben; neue Oberfläche nur kompatibel.
+
+**Nicht erfüllt:** Neue Datenbank als Ersatz oder ungefragter Domainwechsel.
+
+**Implementierungsort:** docs/KOTOBA_QUEST_K0_AUDIT.md §6. **Status:** ERFÜLLT (Entscheidungsartefakt, keine neue UI). **Nachweis:** inkrementelle Module + additive parallele Oberfläche auf gleicher Origin, ein kanonischer bestehender Host, Firebase/UID/Legacy/SRS-Hoheit unverändert; keine neue Datenbank als Ersatz, kein Domainwechsel. Kompatibilitäts- und Rollbacktests für spätere Umsetzung explizit offen; Aktivierung erst nach K0-Sicherheitsfreigabe.
+
+## KQ-K1-VOC · P0
+**Anforderung:** Core-Katalog auf Relevanz, Dubletten, Lesung, Bedeutung, Frequenz und Register prüfen; N3/N2 priorisieren.
+
+**Akzeptanz:** Audit mit Quellen und Beispielen; Foundation-Lücken, Intermediate, Natural Japanese, Expressions, Mining, Themen; stabile lexikalische IDs.
+
+**Nicht erfüllt:** Core löschen, bloß umsortieren nach Index, 私 als Pflichtneuwort für bekannte Grundlagen.
+
+**Implementierungsort:** K1 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K1-GATE · P0
+**Anforderung:** Guru-Levelbarriere entfernen; adaptiver Intermediate-Einstieg.
+
+**Akzeptanz:** Zwei offene Wörter blockieren keine neuen Inhalte; alte Stage/Guru/Placement-Daten unverändert; kein kompletter Pflicht-Einstufungstest.
+
+**Nicht erfüllt:** Guru künstlich setzen oder Level durch Reset freischalten.
+
+**Implementierungsort:** K1 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K1-SRS · P0
+**Anforderung:** Bestehendes SRS schützen; beide Richtungen und gelockte erste Richtung erhalten.
+
+**Akzeptanz:** Erste Richtung pro Item persistiert; beide Richtungen korrekt vor autorisiertem Commit; Fehler/Varianten/Due-Times nach bestehender Logik; idempotent; freie Übung standardmäßig ohne Writeback.
+
+**Nicht erfüllt:** Ein Treffer im Dungeon erhöht Stage; doppelte Commits; stiller Algorithmuswechsel.
+
+**Implementierungsort:** K1 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K1-PROFILE · P1
+**Anforderung:** Erkennen, Hören, aktiver Abruf und Kontextgebrauch als getrennte Evidenz erfassen.
+
+**Akzeptanz:** Unbekannt bleibt unbekannt; adaptive Auswahl nach belegten Schwächen, Relevanz, Zeit und Fälligkeit; keine vier Pflichtreviews pro Wort.
+
+**Nicht erfüllt:** XP als Sprachkompetenz oder erfundene Prozentwerte.
+
+**Implementierungsort:** K1 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K1-CONTROL · P1
+**Anforderung:** Automatische Vorschläge mit Skip, Priorisieren und Ausschluss bekannter Wörter.
+
+**Akzeptanz:** Skip/Ausschluss reversibel, keine Löschung; Mining und alte IDs bleiben; bekannte Wörter nur gezielt prüfen.
+
+**Nicht erfüllt:** Skip als Burned markieren oder Karte löschen.
+
+**Implementierungsort:** K1 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K2-DAILY · P1
+**Anforderung:** Englische UI, mobile Daily Experience mit Quick/Daily/Deep Dive.
+
+**Akzeptanz:** Richtwerte 5/15/30+ min, frei beenden/fortsetzen; Training, Chats, Dungeon, Challenges direkt erreichbar; keine Countdown-Anzeige.
+
+**Nicht erfüllt:** Pflichtsession, versteckte Navigation, rote Review-Schuld als Hauptansicht.
+
+**Implementierungsort:** K2 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K2-COME · P1
+**Anforderung:** Comeback Mode und begrenzte Wiederholungslast.
+
+**Akzeptanz:** Nach Pause fällige Items priorisieren und verteilen; neue Inhalte reduzieren; vollständige Queue bleibt einsehbar; kein Reset.
+
+**Nicht erfüllt:** Backlog löschen oder alles auf einmal erzwingen.
+
+**Implementierungsort:** K2 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K2-TASK · P1
+**Anforderung:** Abwechslungsreiche Übungen für Vokabeln, Grammatik, Partikel, Kanji, Listening, Produktion.
+
+**Akzeptanz:** Aktiver Abruf, Kontextwechsel, natürliche Ausdrücke, Feedback, Hilfen optional; vier Lernstränge über Woche berücksichtigen; bestehende Modi erhalten.
+
+**Nicht erfüllt:** Nur Multiple Choice oder identische Übersetzungsfragen mit neuer Optik.
+
+**Implementierungsort:** K2 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K2-REWARD · P1
+**Anforderung:** Streaks, Daily Quests und Life-RPG-Rewards ohne Zwang.
+
+**Akzeptanz:** Kurze sinnvolle Lernaktivität zählt; Pause ohne permanenten Verlust; bestehende Rewards/IDs bleiben; Bridge dedupliziert.
+
+**Nicht erfüllt:** Spielzeit als Sprachleistung oder doppelte XP.
+
+**Implementierungsort:** K2 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K3-CLASSIC · P0
+**Anforderung:** Bestehenden direkten Vokabelkampf als eigenständige Wahl erhalten.
+
+**Akzeptanz:** Richtige Antwort = direkter Hit; adaptive Auswahl, beide Richtungen, Combo optional; Tastatur und mobile Bedienung; alter Dungeon-Fortschritt bleibt.
+
+**Nicht erfüllt:** Classic nur als Tutorial oder durch Kartenkampf ersetzt.
+
+**Implementierungsort:** K3 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K3-TACTIC · P1
+**Anforderung:** Eigenständiger taktischer Deckbuilding-Kampf.
+
+**Akzeptanz:** Kartenhand, Nachzieh-/Ablagestapel, Energie, HP, Schild, Gegnerabsicht, Runden, Status, Entscheidungen; optionale Language Boosts; ohne Sprachfrage spielbar.
+
+**Nicht erfüllt:** Jede Aktion erzwingt Vokabelabfrage; statische Karten ohne Taktik.
+
+**Implementierungsort:** K3 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K3-LANG · P1
+**Anforderung:** Dritter Modus Language Combat als vorgeschlagene Erweiterung.
+
+**Akzeptanz:** Taktische Fähigkeiten über Sprachaufgaben aktivieren; Fehlerfeedback und faire Wiederholung; separat wählbar.
+
+**Nicht erfüllt:** Classic durch diesen Modus ersetzen.
+
+**Implementierungsort:** K3 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K3-FAIR · P1
+**Anforderung:** Taktisch anspruchsvoll ohne permanente Verluste.
+
+**Akzeptanz:** Niederlage verliert keine permanenten Items, XP, Skills, Lernstände; kein Sprachfehler als unverhältnismäßige Strafe.
+
+**Nicht erfüllt:** Inventarverlust oder SRS-Strafe bei Niederlage.
+
+**Implementierungsort:** K3 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K4-BUILD · P1
+**Anforderung:** Gemeinsame Charakterentwicklung, Deckbuilding, Equipment, Skill Trees.
+
+**Akzeptanz:** Mehrere viable Builds, sammelbare Karten, sinnvolle Synergien; Equipment wirkt auch in Classic; gemeinsames Inventar und Level.
+
+**Nicht erfüllt:** Drei getrennte Progressionssysteme oder kosmetische Skills ohne Effekt.
+
+**Implementierungsort:** K4 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K4-LOOT · P1
+**Anforderung:** Seltene Drops und Sammlungen.
+
+**Akzeptanz:** Echte spielmechanische Effekte, transparente Belohnung; kein Modus von seltenem Loot ausgeschlossen; Balancing nach Zeit/Aufwand.
+
+**Nicht erfüllt:** Rare Loot nur im Tactical-Modus oder Doppelbuchung.
+
+**Implementierungsort:** K4 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K5-WORLD · P1
+**Anforderung:** Hero-Welt und Fantasy-Dungeons getrennt, aber verbunden.
+
+**Akzeptanz:** Gemeinsames Lernprofil und Progression; Fantasy muss nicht Hero-Kanon werden; vorhandene Story bleibt.
+
+**Nicht erfüllt:** Quirk oder etablierte Ereignisse ungefragt ändern.
+
+**Implementierungsort:** K5 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K5-SOCIAL · P1
+**Anforderung:** Private Chats, Gruppenchats, spontane Nachrichten, Dates, Unternehmungen, Freundschaften und Slow-Burn-Romance.
+
+**Akzeptanz:** Kurze interaktive Szenen mit japanischen Dialogen, optional Furigana/Übersetzung/Audio; Entscheidungen ändern Verlauf; Character Bible und Kontinuität eingehalten.
+
+**Nicht erfüllt:** Lange Pflichtlesetexte, Love Meter, beliebige Charakterstimmen.
+
+**Implementierungsort:** K5 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K5-TIME · P1
+**Anforderung:** Tägliche Nachrichten, Story im eigenen Tempo.
+
+**Akzeptanz:** Optionale Events rotieren; wichtige Events bleiben verfügbar; Story durch Mischung von Aktivitäten ohne starre Lernbarrieren.
+
+**Nicht erfüllt:** Verpasste Hauptstory oder 200 Reviews als Pflicht für Chat.
+
+**Implementierungsort:** K5 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K6-AUDIO · P1
+**Anforderung:** Natürliche Stimmen, Listening, Shadowing, eigene Aufnahmen.
+
+**Akzeptanz:** Mehrere Stimmen soweit lizenzierbar; TTS als Fallback gekennzeichnet; Aufnahme abspielen; Mikro bleibt bei Richtungswechsel aktiv soweit Plattform erlaubt; kein sichtbarer Timer; manuelle Alternative.
+
+**Nicht erfüllt:** Mic ständig an/aus; falsche Erkennung als Wissensfehler; synthetische Stimme als authentisch ausgeben.
+
+**Implementierungsort:** K6 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K6-CONV · P1
+**Anforderung:** Gesprochene Gespräche, Alltagssimulationen, Schreiben und Korrektur.
+
+**Akzeptanz:** Vorgefertigte Dialoge lokal; freie Gespräche via ChatGPT Text/Voice Export; Import mit Vorschau, Schema, Validierung, Dedupe und Zustimmung; keine Pflicht-API.
+
+**Nicht erfüllt:** Freie lokale KI behaupten; importierte KI-Bewertung setzt SRS automatisch.
+
+**Implementierungsort:** K6 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K7-MASTERY · P1
+**Anforderung:** Tatsächliche Sprachkompetenz und praktische Challenges sichtbar machen.
+
+**Akzeptanz:** Vergleichbare Standorttests, neue Transferaufgaben, getrennte Kompetenzbereiche, Evidenz/Unsicherheit; keine offizielle JLPT-Zertifizierung behaupten.
+
+**Nicht erfüllt:** Review-Anzahl als Kompetenzscore oder frei erfundene Werte.
+
+**Implementierungsort:** K7 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+
+## KQ-K8-QA · P0
+**Anforderung:** Mobile/Desktop QA, Life-RPG-Integration und Regression.
+
+**Akzeptanz:** Tatsächliche visuelle QA und Interaktion, Screenshots, Save/Reload/Offline/Reconnect, Bridge-Idempotenz, alle Altfeatures und drei Kampfmodi; offene Tests markieren.
+
+**Nicht erfüllt:** Nur Build grün oder Screenshot ohne Interaktion als vollständig erfüllt.
+
+**Implementierungsort:** K8 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
