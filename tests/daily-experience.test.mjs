@@ -62,7 +62,7 @@ test('dashboard renders three choices, truthful missing-data and paused state, n
  const render=state=>dailyExperienceHome({state,day,now,streak:{doneToday:false},safe});
  const html=render(base);
  for(const p of ['quick','daily','deep'])assert(html.includes('data-k2-profile="'+p+'"'));
- for(const link of ['dungeon.html','language-lab-conversation.html','language-lab.html','voice-cards.html','cloud.html'])assert(html.includes('href="./'+link+'"'));
+ for(const link of ['dungeon-modes.html','language-lab-conversation.html','language-lab.html','voice-cards.html','cloud.html'])assert(html.includes('href="./'+link+'"'));
  assert.match(html,/2 identifiable due words/);assert.match(html,/Local snapshot only/);
  assert.match(html,/data-k2-comeback checked/);assert.match(html,/Start Daily/);
  assert.match(render({...base,save:null}),/Review snapshot unavailable/);
