@@ -1,5 +1,5 @@
 import {situations} from './content/language/situations-v1.mjs';
-import {expressions} from './content/language/expressions-v1.mjs';
+import {expressions} from './content/language/expressions.mjs';
 import {initGuidedPractice} from './language-practice-ui.mjs';
 import {parseCoreCatalog,matchCore,selectExpressions,setChoice,evaluateCloze} from './language-lab.mjs';
 
@@ -31,7 +31,7 @@ function show(id){
   txt('register',current.register);renderCore();
   txt('situation',current.context);txt('cloze',current.cloze.replace('___','＿＿＿'));
   txt('word',current.word);txt('reading',current.reading);txt('meanings',current.meanings.join(' · '));
-  txt('collocation',current.collocation);txt('example',current.example);txt('translation',current.translation);txt('transfer',current.transfer);
+  txt('collocation',current.collocation);txt('usage',current.usage||'');$('usage').hidden=!current.usage;txt('example',current.example);txt('translation',current.translation);txt('transfer',current.transfer);
   $('answer').value='';$('production').value='';$('solution').hidden=true;$('result').hidden=true;$('reveal').hidden=false;
   txt('priority',choices[id]==='priority'?'Remove priority':'Prioritize');
 }

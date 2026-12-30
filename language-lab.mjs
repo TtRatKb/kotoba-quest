@@ -1,4 +1,4 @@
-import {expressions} from './content/language/expressions-v1.mjs';
+import {expressions} from './content/language/expressions.mjs';
 export const tracks = Object.freeze(['intermediate','natural','expressions','foundation']);
 export const lexicalKey = (word,reading) => [word,reading].map(v=>String(v??'').normalize('NFKC').trim()).join('|');
 export function parseCoreCatalog(html) {
@@ -24,7 +24,7 @@ export function matchCore(card,pack){
 }
 // Session choices are explicitly ephemeral. Not learner competence or SRS evidence.
 export function selectExpressions({track='recommended',theme='all',choices={},items=expressions}={}){
-  return items.filter(c=>(track==='all'?true:track==='recommended'?c.track!=='foundation':c.track===track)
+  return items.filter(c=>(track==='all'?true:track==='recommended'?c.track!=='foundation':track==='new'?c.source==='original-editorial-v2':c.track===track)
     &&(theme==='all'||c.theme===theme)&&choices[c.id]!=='excluded')
     .sort((a,b)=>Number(choices[b.id]==='priority')-Number(choices[a.id]==='priority'));
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {situations} from '../content/language/situations-v1.mjs';
-import {expressions} from '../content/language/expressions-v1.mjs';
+import {expressions} from '../content/language/expressions.mjs';
 import {planPractice,describeTask,targetComparison,ratePractice} from '../language-practice.mjs';
 test('original scenario content has distinct IDs, model responses and translations',()=>{
   assert.equal(situations.length,12);

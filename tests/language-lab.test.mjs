@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {expressions} from '../content/language/expressions-v1.mjs';
+import {expressions as expressionsV1} from '../content/language/expressions-v1.mjs';
+import {expressions} from '../content/language/expressions.mjs';
 import {lexicalKey,parseCoreCatalog,auditCatalog,matchCore,selectExpressions,setChoice,evaluateCloze} from '../language-lab.mjs';
 const source=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const pack=parseCoreCatalog(source('index.html'));
@@ -23,10 +24,10 @@ test('lexical matching has no index fallback, distinguishes readings and reports
   assert.notEqual(lexicalKey('生','せい'),lexicalKey('生','なま'));
 });
 test('original collection is complete, unique, atomically paired and no fabricated frequency data',()=>{
-  assert.equal(expressions.length,30);
+  assert.equal(expressionsV1.length,30);assert.equal(expressions.length,62);
   assert.equal(new Set(expressions.map(c=>c.id)).size,expressions.length);
   assert.equal(new Set(expressions.map(c=>lexicalKey(c.word,c.reading))).size,expressions.length);
-  for(const c of expressions){
+  for(const c of expressionsV1){
     assert(c.id.startsWith('kql-v1-'));
     assert.equal(c.source,'original-editorial-v1');assert.equal(c.frequency,null);
     assert(c.word&&c.reading&&c.meanings.length&&c.register&&c.collocation&&c.context&&c.translation&&c.transfer);
@@ -41,7 +42,7 @@ test('recommended path omits optional foundation, selections are reversible and 
   const prior=JSON.stringify(expressions);
   let choices=Object.freeze({});
   const recommended=selectExpressions({choices});
-  assert.equal(recommended.length,26);
+  assert.equal(recommended.length,58);
   assert(recommended.every(c=>c.track!=='foundation'));
   const last=recommended.at(-1);
   choices=setChoice(choices,last.id,'priority');
@@ -77,13 +78,14 @@ test('UI workflow smoke using synthetic DOM, only static catalog fetched',async(
   globalThis.fetch=async url=>{assert.equal(url,'./index.html');return {ok:true,text:async()=>source('index.html')};};
   try{
     await import('../language-lab-ui.mjs');
-    assert.equal(get('queue-count').textContent,'26 expressions available');
+    assert.equal(get('queue-count').textContent,'58 expressions available');
     assert.equal(get('solution').hidden,true);
     assert(!get('items').children[0].textContent.includes('遠慮する'));
     get('answer').value='遠慮し';get('answer-form').trigger('submit');
     assert.equal(get('solution').hidden,false);assert.match(get('result').textContent,/matched/);
-    get('skip').trigger('click');assert.equal(get('queue-count').textContent,'25 expressions available');
-    get('excluded').children[0].trigger('click');assert.equal(get('queue-count').textContent,'26 expressions available');
+    get('skip').trigger('click');assert.equal(get('queue-count').textContent,'57 expressions available');
+    get('excluded').children[0].trigger('click');assert.equal(get('queue-count').textContent,'58 expressions available');
+    get('track').value='new';get('track').trigger('change');assert.equal(get('queue-count').textContent,'32 expressions available');assert.equal(get('usage').hidden,false);
     get('track').value='foundation';get('track').trigger('change');assert.equal(get('queue-count').textContent,'4 expressions available');
     const before=get('cloze').textContent;get('next').trigger('click');assert.notEqual(get('cloze').textContent,before);
     get('priority').trigger('click');assert.equal(get('priority').textContent,'Remove priority');

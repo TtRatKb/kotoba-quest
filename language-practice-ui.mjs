@@ -89,6 +89,7 @@ export function initGuidedPractice({getItems,getChoices,getSituations=()=>[]}){
     revealed=true;stopSpeech();
     txt('practice-feedback',comparison==='target'?'Target form matched. Compare the full example.':comparison==='compare'?'Compare with the target form; other natural answers may fit.':'Compare your answer with the example, then self-check.');
     txt('practice-target',d.answer);
+    txt('practice-usage',c.usage||'');$('practice-usage').hidden=!c.usage;
     if(c.kind==='dialogue'){
       txt('practice-word',c.grammar);txt('practice-meaning',c.note);
       txt('practice-example',c.lead+'\n'+c.response);
