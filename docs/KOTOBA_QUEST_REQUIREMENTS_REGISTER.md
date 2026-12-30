@@ -227,4 +227,3 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 **Nicht erfüllt:** Nur Build grün oder Screenshot ohne Interaktion als vollständig erfüllt.
 
 **Implementierungsort:** K8 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
-
