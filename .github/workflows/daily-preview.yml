@@ -19,6 +19,11 @@ on:
       - "tests/voice-cards.test.mjs"
       - "daily-engine.mjs"
       - "daily-experience*.mjs"
+      - "dungeon.html"
+      - "dungeon-modes.html"
+      - "dungeon-tactical*"
+      - "tests/dungeon-tactical.test.mjs"
+      - "tests/browser/dungeon-tactical.cjs"
       - "daily-play.mjs"
       - "daily-play-view.mjs"
       - "daily-feedback.mjs"
@@ -76,6 +81,11 @@ on:
       - "tests/voice-cards.test.mjs"
       - "daily-engine.mjs"
       - "daily-experience*.mjs"
+      - "dungeon.html"
+      - "dungeon-modes.html"
+      - "dungeon-tactical*"
+      - "tests/dungeon-tactical.test.mjs"
+      - "tests/browser/dungeon-tactical.cjs"
       - "daily-play.mjs"
       - "daily-play-view.mjs"
       - "daily-feedback.mjs"
@@ -132,6 +142,7 @@ jobs:
       - run: node --check daily-experience.mjs && node --check daily-experience-view.mjs
       - run: node --check daily-guided.mjs && node --check daily-guided-variety.mjs
       - run: node --check daily-play.mjs && node --check daily-play-view.mjs && node --check daily-feedback.mjs
+      - run: node --check dungeon-tactical.js && node --check dungeon-tactical-engine.mjs && node --check dungeon-tactical-language.mjs && node --check dungeon-tactical-view.mjs && node --check tests/browser/dungeon-tactical.cjs
       - run: node --test tests/*.test.mjs
       - run: node scripts/validate-daily-original-contexts.mjs
       - run: node scripts/audit-daily-streak-isolation.mjs

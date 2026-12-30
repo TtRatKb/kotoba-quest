@@ -24,7 +24,7 @@ export function dailyExperienceHome({state,day,now,streak,safe}){
   </section>
   <section class="k2-links" aria-label="Explore Kotoba Quest">
     <a class="k2-link" href="./language-lab-conversation.html"><strong>Conversation challenge</strong><span>Mini conversations &amp; transfer</span></a>
-    <a class="k2-link" href="./dungeon.html"><strong>Dungeon</strong><span>Existing adventure</span></a>
+    <a class="k2-link" href="./dungeon-modes.html"><strong>Dungeon</strong><span>Choose your combat style</span></a>
     <a class="k2-link" href="./language-lab.html"><strong>Language Lab</strong><span>Expressions, listening &amp; context</span></a>
     <a class="k2-link" href="./voice-cards.html"><strong>Voice cards</strong><span>Speak or type</span></a>
   </section>

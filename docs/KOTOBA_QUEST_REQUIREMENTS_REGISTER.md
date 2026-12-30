@@ -1,9 +1,9 @@
 # Kotoba Quest Reimagined – Anforderungsregister
-Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1/K2-Vorschau, K2-Basis main 65d199e · P0-Sicherheitsfreigabe ausstehend
+Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K3-Vorschau, K3-Basis main dac6f93 · P0-Sicherheitsfreigabe ausstehend
 
-Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1/K2-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K3–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
+Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K3-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K4–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
 
-**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); keine Freigabe für K3+.
+**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); keine Freigabe für K4+.
 
 ## KQ-K0-SAFE · P0
 **Anforderung:** Vollständige Datensicherung und Kanji-Forensik nach Migration Handoff §§3–8.
@@ -120,7 +120,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Classic nur als Tutorial oder durch Kartenkampf ersetzt.
 
-**Implementierungsort:** K3 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** dungeon-modes.html; dungeon.html; bestehende dungeon-engine.js, dungeon.js, dungeon-source.js (unverändert); tests/dungeon-tactical.test.mjs. **Status:** TEILWEISE. **Nachweis:** Classic eigenständiger direkter Einstieg, nicht Tutorial; echte Engine im isolierten Fixture geprüft: richtiger direkter Hit, JP→DE und DE→JP einschließlich Lesung, beibehaltene Run-ID, Equipment, Historie, Core-Filter. Vorhandenes Schwächen-/Stage-Gewicht, Combo-Equipment, weitere Filter, Tastatur-/Mobile-Code unverändert. Reale mobile Bedienung, adaptives Verhalten im echten Datenbestand und produktiver Fortschritt ungeprüft.
 
 ## KQ-K3-TACTIC · P1
 **Anforderung:** Eigenständiger taktischer Deckbuilding-Kampf.
@@ -129,7 +129,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Jede Aktion erzwingt Vokabelabfrage; statische Karten ohne Taktik.
 
-**Implementierungsort:** K3 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** dungeon-tactical.html; dungeon-tactical-engine.mjs; dungeon-tactical-view.mjs; dungeon-tactical.js; dungeon-tactical.css; tests/dungeon-tactical.test.mjs. **Status:** TEILWEISE. **Nachweis:** tatsächliche Hand, Energie, Nachziehen/Ablage/Mischen, HP/Schild, Angriff, gegnerische Absicht, Vulnerable/Weak, End Turn, zwei Begegnungen, Deck-Draft oder Skip, Sieg/Niederlage; deterministische vollständige Expedition ohne Sprachaufgaben bestanden. Optionaler einmaliger +6-Boost je Ziel; keine Pflichtfrage pro Aktion. Spielbalance, reale Geräte-/Browser-QA und gemeinsame persistente Progression aus K4 ungeprüft/nicht implementiert.
 
 ## KQ-K3-LANG · P1
 **Anforderung:** Dritter Modus Language Combat als vorgeschlagene Erweiterung.
@@ -138,7 +138,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Classic durch diesen Modus ersetzen.
 
-**Implementierungsort:** K3 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** dungeon-modes.html; dungeon-tactical-language.mjs; dungeon-tactical-engine.mjs; dungeon-tactical-view.mjs; tests/dungeon-tactical.test.mjs. **Status:** TEILWEISE (optionaler Vorschlag). **Nachweis:** separater experimenteller Modus, Spezialangriffe benötigen eine einmalige Ladung durch aktiven Abruf; Basisaktionen jederzeit spielbar. Getesteter vollständiger Sieg, Fehlerfeedback inkl. Modell/Beispiel, spätere begrenzte Wiederholung, keine Energie-/HP-Strafe für Sprachfehler und kein wiederholter Boost für dasselbe Ziel. Kuratierte unabhängige Zielausdrücke, keine persönliche adaptive SRS-Anbindung, keine muttersprachliche/neue Browser-QA. Classic bleibt eigenständig.
 
 ## KQ-K3-FAIR · P1
 **Anforderung:** Taktisch anspruchsvoll ohne permanente Verluste.
@@ -147,7 +147,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Inventarverlust oder SRS-Strafe bei Niederlage.
 
-**Implementierungsort:** K3 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** dungeon-tactical-engine.mjs; dungeon-tactical-language.mjs; tests/dungeon-tactical.test.mjs; bestehende Classic-Engine unverändert. **Status:** TEILWEISE. **Nachweis:** tatsächliche Niederlage, Abbruch, Neustart, unveränderte synthetische Classic-Save-Daten und keine Speicher-/Bridge-Aufrufe der neuen Modi. Keine permanenten Verluste, keine XP/Items/Skills/SRS-Mutation, keine HP-/Energiestrafe bei Sprachfehler. Reale vorhandene Nutzerbestände und Balance der neuen Kämpfe nicht verifiziert; keine gemeinsamen persistenten Rewards bis K0-Freigabe bzw. K4.
 
 ## KQ-K4-BUILD · P1
 **Anforderung:** Gemeinsame Charakterentwicklung, Deckbuilding, Equipment, Skill Trees.
