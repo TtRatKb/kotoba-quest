@@ -6,3 +6,12 @@
 .practice-strands{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px}.practice-strands li{background:var(--soft);border-radius:8px;padding:10px;font-size:.86rem;color:var(--ink)}
 
 .practice-launch>.practice-options{grid-column:2;grid-row:1/3;align-self:end;display:grid;gap:6px}.practice-options label:not(:first-child){margin-top:5px}.practice-panel #practice-prompt,.practice-panel #practice-example,.practice-panel #practice-translation{white-space:pre-line}.practice-panel #practice-prompt[lang=en]{font-size:1.3rem}@media(max-width:720px){.practice-launch>.practice-options{grid-column:1/-1;grid-row:auto}.practice-launch>button{grid-column:1/-1;grid-row:auto}}
+
+/* Keep guided practice first; secondary modes remain compact and disappear during active recall. */
+.lab-alternative-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.lab-mode{display:flex;flex-direction:column;gap:6px;padding:18px;color:var(--ink);font-weight:400}
+.lab-mode strong{font-size:1.04rem}.lab-mode>span{font-size:.86rem;color:var(--muted)}
+.lab-mode .lab-mode-action{color:var(--accent);font-weight:650;margin-top:3px}
+.lab-mode:hover{border-color:var(--accent)}
+.practice-launch>#practice-source-status{font-size:.86rem}
+@media(max-width:720px){.lab-alternative-modes{grid-template-columns:minmax(0,1fr);gap:8px}.lab-mode{padding:14px}}

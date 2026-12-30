@@ -15,13 +15,16 @@ export function initGuidedPractice({getItems,getChoices,getSituations=()=>[]}){
     generation++;
     if(activeSpeech){activeSpeech=false;synth?.cancel?.();}
   }
+  function setFocusMode(active){
+    $('lab-intro').hidden=active;$('lab-alternative-modes').hidden=active;
+  }
   function showBrowse(){
-    stopSpeech();session=null;
+    stopSpeech();session=null;setFocusMode(false);
     $('practice-panel').hidden=true;$('practice-launch').hidden=false;$('browse-layout').hidden=false;
     $('practice-start').focus?.();
   }
   function showSummary(ended=false){
-    stopSpeech();if(ended)session={...session,finished:true};
+    stopSpeech();if(ended)session={...session,finished:true};setFocusMode(false);
     $('practice-question').hidden=true;$('practice-summary').hidden=false;$('practice-exit').hidden=true;
     txt('practice-summary-title',ended?'Session ended':'Session complete');
     const s=practiceSummary(session);
@@ -55,11 +58,19 @@ export function initGuidedPractice({getItems,getChoices,getSituations=()=>[]}){
     return getItems();
   }
   $('practice-mode').addEventListener('change',()=>update());
-  function update(){ $('practice-start').disabled=!selectedItems().length; }
+  function update(){
+    const items=selectedItems(),mode=$('practice-mode').value;
+    $('practice-start').disabled=!items.length;
+    const expressions=mode==='situations'?0:getItems().length;
+    const situations=mode==='expressions'?0:getSituations().length;
+    txt('practice-source-status',items.length
+      ?[expressions?expressions+' expressions':null,situations?situations+' situations':null].filter(Boolean).join(' · ')+' available with current filters.'
+      :'No matching material. Change the theme or learning path below.');
+  }
   function start(){
     const items=selectedItems();if(!items.length)return;
     session=planPractice(items,{length:Number($('practice-length').value)||8,evidence,choices:getChoices(),audio:canListen(),round:round++});
-    $('practice-panel').hidden=false;$('practice-launch').hidden=true;$('browse-layout').hidden=true;
+    $('practice-panel').hidden=false;$('practice-launch').hidden=true;$('browse-layout').hidden=true;setFocusMode(true);
     render();
   }
   $('practice-start').addEventListener('click',start);

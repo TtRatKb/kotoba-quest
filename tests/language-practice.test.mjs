@@ -98,7 +98,9 @@ test('guided UI smoke: start, reveal, rate, delayed retry, skip, end, restart an
     const {initGuidedPractice}=await import('../language-practice-ui.mjs');
     const api=initGuidedPractice({getItems:()=>selected,getChoices:()=>({})});api.update();
     assert.match(get('practice-audio-status').textContent,/omitted/);
+    assert.match(get('practice-source-status').textContent,/58 expressions available/);
     get('practice-start').trigger('click');assert.equal(get('browse-layout').hidden,true);
+    assert.equal(get('lab-alternative-modes').hidden,true);assert.equal(get('lab-intro').hidden,true);
     assert.equal(get('practice-revealed').hidden,true);assert.match(get('practice-progress').textContent,/1 of 4/);
     get('practice-recalled').trigger('click');assert.match(get('practice-progress').textContent,/1 of 4/);
     get('practice-answer').trigger('compositionstart');get('practice-form').trigger('submit');assert.equal(get('practice-revealed').hidden,true);
@@ -107,9 +109,10 @@ test('guided UI smoke: start, reveal, rate, delayed retry, skip, end, restart an
     get('practice-form').trigger('submit');get('practice-recalled').trigger('click');
     get('practice-skip').trigger('click');assert.match(get('practice-progress').textContent,/delayed retry/);
     get('practice-exit').trigger('click');assert.equal(get('practice-summary').hidden,false);
+    assert.equal(get('lab-alternative-modes').hidden,false);
     assert.match(get('practice-summary-text').textContent,/2 prompts self-checked/);assert.match(get('practice-strand-listening').textContent,/not practised/);
-    get('practice-restart').trigger('click');assert.equal(get('practice-question').hidden,false);
-    get('practice-exit').trigger('click');get('practice-back').trigger('click');assert.equal(get('browse-layout').hidden,false);
+    get('practice-restart').trigger('click');assert.equal(get('practice-question').hidden,false);assert.equal(get('lab-alternative-modes').hidden,true);
+    get('practice-exit').trigger('click');get('practice-back').trigger('click');assert.equal(get('browse-layout').hidden,false);assert.equal(get('lab-alternative-modes').hidden,false);
   }finally{delete globalThis.document;globalThis.speechSynthesis=originalSpeech;}
 });
 test('listening UI requires completed local audio before any recall evidence, and ignores stale callbacks',async()=>{

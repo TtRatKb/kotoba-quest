@@ -10,15 +10,13 @@
 <body>
 <header class="top"><a href="./daily.html">← Kotoba Daily</a><span>言葉 / Language Lab</span></header>
 <main>
-<section class="intro"><div><h1>Japanese for real life</h1><p>Practise useful expressions, conversational shortcuts and intermediate vocabulary in context.</p></div><p class="notice">Practice only · no SRS or account changes. Choices last until you leave this page.</p></section>
-<section class="panel" style="margin-bottom:20px"><div class="study-top" style="margin-bottom:0"><div><h2 style="margin-bottom:4px">Mini conversations</h2><p class="muted" style="margin:0">Respond in Japanese across three connected turns.</p></div><a href="./language-lab-conversation.html">Choose a situation →</a></div></section>
-<section class="panel" style="margin-bottom:20px"><div class="study-top" style="margin-bottom:0"><div><h2 style="margin-bottom:4px">Core words in context</h2><p class="muted" style="margin:0">Practise similar words with precise German cues and Japanese situations.</p></div><a href="./language-lab-core-context.html">Practise 16 words →</a></div></section>
+<section class="intro" id="lab-intro"><div><h1>Japanese for real life</h1><p>Practise useful expressions, conversational shortcuts and intermediate vocabulary in context.</p></div><p class="notice">Practice only · no SRS or account changes. Choices last until you leave this page.</p></section>
 <section id="practice-launch" class="panel practice-launch">
 <div><h2>Guided practice</h2><p class="muted">Practise expressions and real-life situations. Revisit difficult prompts after other items.</p></div>
 <div class="practice-options"><label for="practice-mode">Practice focus (theme filter applies)</label><select id="practice-mode"><option value="mixed" selected>Mixed</option><option value="expressions">Expressions</option><option value="situations">Situations &amp; grammar</option></select><label for="practice-length">Prompts per session</label>
 <select id="practice-length"><option value="4">4 · Quick</option><option value="8" selected>8 · Standard</option><option value="12">12 · Longer</option></select></div>
 <button id="practice-start" type="button">Start practice</button>
-<p id="practice-audio-status" class="muted"></p>
+<p id="practice-source-status" class="muted" role="status"></p><p id="practice-audio-status" class="muted"></p>
 </section>
 <section id="practice-panel" class="panel practice-panel" hidden>
 <div class="study-top"><span id="practice-progress" role="status" class="chip"></span><button id="practice-exit" class="secondary" type="button">End session</button></div>
@@ -37,6 +35,10 @@
 <button id="practice-skip" type="button" class="secondary">Skip prompt</button>
 </div>
 <div id="practice-summary" hidden><h2 id="practice-summary-title">Session complete</h2><p id="practice-summary-text"></p><ul id="practice-strands" class="practice-strands" aria-label="Self-checked prompts by exercise type"><li id="practice-strand-meaning"></li><li id="practice-strand-production"></li><li id="practice-strand-context"></li><li id="practice-strand-listening"></li></ul><p class="muted">Your answers are self-checks for this page only, not SRS reviews or a proficiency score.</p><div class="actions"><button id="practice-restart" type="button">Another session</button><button id="practice-back" class="secondary" type="button">Back to expressions</button></div></div>
+</section>
+<section id="lab-alternative-modes" class="lab-alternative-modes" aria-label="Other practice modes">
+<a class="panel lab-mode" href="./language-lab-conversation.html"><strong>Mini conversations</strong><span>Reply in Japanese across three connected turns.</span><span class="lab-mode-action">Choose a situation →</span></a>
+<a class="panel lab-mode" href="./language-lab-core-context.html"><strong>Core words in context</strong><span>Distinguish similar words in real sentences.</span><span class="lab-mode-action">Practise 16 words →</span></a>
 </section>
 <div id="browse-layout" class="layout">
 <aside class="panel">
