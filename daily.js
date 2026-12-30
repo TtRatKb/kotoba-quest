@@ -12,6 +12,8 @@ import { createFeedback } from './daily-feedback.mjs';
 import { buildPractice } from './daily-practice.mjs';
 import { assessCompletion, localDay } from './daily-completion.mjs';
 import { recordDailyCompletion, streakSummary, dailyOverview } from './daily-streak.mjs';
+import {buildTrainingPlan,trainingProfiles} from './daily-experience.mjs';
+import {dailyExperienceHome} from './daily-experience-view.mjs';
 
 const effects = createFeedback();
 const root = document.getElementById('dailyRoot');
@@ -20,7 +22,7 @@ const header = document.querySelector('.header');
 const mainApp = new URLSearchParams(window.location.search).get('from') === 'index' ? './index.html' : './cloud.html';
 document.querySelector('.back').href = mainApp;
 const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const state = { source: null, save: null, error: '', progressError: '', session: null, index: 0, result: null, answers: [], completedDays: [], completion: null, composing: false, practiceOrigin: null, lexicon: readingLexicon([]), play:null };
+const state = { source: null, save: null, error: '', progressError: '', session: null, index: 0, result: null, answers: [], completedDays: [], completion: null, composing: false, practiceOrigin: null, lexicon: readingLexicon([]), play:null, trainingProfile:'daily', comeback:false, pausedTraining:null, queueOpen:false, mainApp };
 
 const todayKey = () => localDay();
 const timeLabel = session => `ca. ${session.estimatedMinutes.join('–')} Minuten`;
@@ -45,12 +47,8 @@ function home() {
     : !ready
       ? 'Für den persönlichen Refresh werden mindestens drei bereits gelernte Wörter benötigt. Öffne Kotoba Quest, um deinen Lernstand zu prüfen. Wir starten keine neuen Lektionen automatisch.'
       : `Es wurden ${learnedCount} bereits gelernte Wörter gefunden. Die Auswahl bevorzugt Wörter aus frühen SRS-Stufen, verändert aber weder deren Stufe noch Fälligkeit.`;
-  return `<section class="panel hero">
-    <div class="eyebrow">✿ KOTOBA DAILY · PREVIEW</div>
-    <h1>Ein bisschen Japanisch.<br>Jeden Tag besser.</h1>
-    <p>Kurze Übungen mit echtem Lernziel – ohne einen Berg offener Wiederholungen abarbeiten zu müssen.</p>
-  </section>
-  <section class="note daily-day" aria-label="Dein Tagesziel"><strong>${streak.doneToday ? 'Heute geübt ✓' : 'Dein Tagesziel: eine kurze aktive Quest'}</strong>
+  return `${dailyExperienceHome({state,day:todayKey(),now:Date.now(),streak,safe})}
+  <div class="k2-classic" lang="de"><section class="note daily-day" aria-label="Dein Tagesziel"><strong>${streak.doneToday ? 'Heute geübt ✓' : 'Dein Tagesziel: eine kurze aktive Quest'}</strong>
     <p>${streak.current ? `${streak.current} ${streak.current === 1 ? 'Lerntag' : 'Lerntage'} in Folge. ` : ''}${streak.doneToday ? 'Für heute ist dein Tagesziel erreicht. Weitere Übungen sind freiwillig.' : 'Ein eigener Versuch zählt – perfekte Antworten sind nicht nötig.'}</p>
     <span class="muted small">Vorschau: Tagesabschluss und Serie bleiben nur auf dieser geöffneten Seite erhalten. Nach Neuladen oder Schließen sind sie weg; keine Synchronisation.</span>
     <ol class="daily-overview" aria-label="Deine letzten sieben Kalendertage auf dieser geöffneten Seite">${dailyOverview(state.completedDays,todayKey()).map(day=>`<li ${day.today?'aria-current="date"':''}><span>${day.label}</span><span class="day-dot ${day.done?'done':''}" aria-label="${day.day}: ${day.done?'aktiv geübt':day.today?'heute noch offen':'kein Abschluss auf dieser Seite'}">${day.done?'✓':'·'}</span></li>`).join('')}</ol>
@@ -77,7 +75,7 @@ function home() {
   ${personalPaths.length?`<div class="mode-grid">${personalPaths.map(path=>`<button class="mode" type="button" data-guided="${safe(path.id)}"><span class="icon" aria-hidden="true">${path.domain==='grammar'?'📚':'🧩'}</span><span><strong>${safe(path.title)}</strong><small>${safe(path.subtitle)} · ${safe(path.focus)} · kein SRS-Eingriff</small></span><span class="arrow" aria-hidden="true">›</span></button>`).join('')}</div>`:`<div class="note">${state.progressError?`Der lokale Lernstand konnte nicht gelesen werden: ${safe(state.progressError)}`:'Für diese erste Auswahl sind noch keine passenden abgeschlossenen Grammatik-/Partikellektionen im lokalen Spielstand nachgewiesen. Die Probelektion oben bleibt verfügbar.'}</div>`}
   </section>
   <div class="note"><strong>${ready?'Dein Lernstand ist da.':'Zur Verfügbarkeit'}</strong> ${note}</div>
-  <div class="note"><strong>Datenschutz und Lernfortschritt:</strong> Die App liest lokale Vokabeln sowie die abgeschlossenen Grammatik-/Partikellektionen nur aus dem vorhandenen Kotoba-Spielstand. Antworten bleiben im Arbeitsspeicher und werden weder an Firebase gesendet noch ins SRS geschrieben. Die Auswahl umfasst zunächst einige redaktionell geprüfte Lernziele, nicht den gesamten Kurs. Dauerhaft gespeicherte Streaks brauchen weiterhin eine getrennte Sicherheitsfreigabe.</div>`;
+  <div class="note"><strong>Datenschutz und Lernfortschritt:</strong> Die App liest lokale Vokabeln sowie die abgeschlossenen Grammatik-/Partikellektionen nur aus dem vorhandenen Kotoba-Spielstand. Antworten bleiben im Arbeitsspeicher und werden weder an Firebase gesendet noch ins SRS geschrieben. Die Auswahl umfasst zunächst einige redaktionell geprüfte Lernziele, nicht den gesamten Kurs. Dauerhaft gespeicherte Streaks brauchen weiterhin eine getrennte Sicherheitsfreigabe.</div></div>`;
 }
 
 function promptCard(task) {
@@ -90,7 +88,8 @@ function promptCard(task) {
       <p class="muted small">${safe(task.explanation)}</p><div class="actions"><button class="button" type="button" data-next>Verstanden · weiter →</button></div></section>`;
   }
   const answered = Boolean(state.result);
-  const isJapanese = task.readingTask || (task.kind !== 'production' && task.kind !== 'open');
+  const training=state.session.mode==='training';
+  const isJapanese = task.promptLang==='ja'||task.readingTask || (task.kind !== 'production' && task.kind !== 'open');
   const content = task.target && task.kind !== 'cloze'
     ? taskJapanese(task.prompt, {target:task.target})
     : isJapanese ? taskJapanese(task.prompt, {hide:task.readingTask && !answered}) : safe(task.prompt);
@@ -103,26 +102,27 @@ function promptCard(task) {
       return `<button class="answer ${selected?'selected':''} ${correct?'correct':''} ${wrong?'wrong':''}" type="button" data-choice="${i}" ${answered?'disabled':''}><span class="number">${i+1}</span><span>${safe(option)}</span></button>`;
     }).join('')}</div>`;
   } else if (task.kind === 'open') {
-    control = `<form class="answer-form" id="dailyAnswerForm"><label for="dailyAnswer">Dein eigener Satz</label>
+    control = `<form class="answer-form" id="dailyAnswerForm"><label for="dailyAnswer">${training?'Your Japanese answer':'Dein eigener Satz'}</label>
       <input id="dailyAnswer" name="answer" lang="ja" inputmode="text" enterkeyhint="done" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Romaji oder Japanisch …" ${answered?'disabled':''} value="${safe(state.result?.response || '')}">
-      ${answered?'':'<button class="button" type="submit">Meinen Versuch vergleichen</button><button class="button secondary" type="button" data-example>Nur Musterlösung ansehen</button>'}</form>`;
+      ${answered?'':`<button class="button" type="submit">${training?'Compare answer':'Meinen Versuch vergleichen'}</button><button class="button secondary" type="button" data-example>${training?'View model':'Nur Musterlösung ansehen'}</button>`}</form>`;
   } else {
-    control = `<form class="answer-form" id="dailyAnswerForm"><label for="dailyAnswer">${task.readingTask?'Lesung in Kana oder Romaji':task.kind==='production'||task.kind==='cloze'?'Japanisches Wort oder Lesung':'Deutsche Bedeutung'}</label>
+    control = `<form class="answer-form" id="dailyAnswerForm"><label for="dailyAnswer">${training?(task.readingTask?'Reading in kana or romaji':task.kind==='production'||task.kind==='cloze'?'Japanese word or reading':'German meaning'):task.readingTask?'Lesung in Kana oder Romaji':task.kind==='production'||task.kind==='cloze'?'Japanisches Wort oder Lesung':'Deutsche Bedeutung'}</label>
       <input id="dailyAnswer" name="answer" ${task.kind==='production'||task.kind==='cloze'?'lang="ja" inputmode="text" enterkeyhint="done"':''} autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Antwort eintippen …" required ${answered?'disabled':''} value="${safe(state.result?.response || '')}">
-      ${answered?'':'<button class="button" type="submit">Antwort prüfen</button>'}</form>`;
+      ${answered?'':`<button class="button" type="submit">${training?'Compare answer':'Antwort prüfen'}</button>${training?'<button class="button secondary" type="button" data-example>View model</button>':''}`}</form>`;
   }
   const feedback = answered ? `<div class="feedback ${state.result.correct===false?'error':''}" role="status">
-    <strong>${state.result.skipped?'Musterlösung zum Anschauen':state.result.correct===null?(task.kind==='open'?'Eine mögliche Formulierung':task.kind==='cloze'?'Vergleiche mit dem ursprünglichen Satz':'Nicht eindeutig bewertet – bitte vergleichen'):state.result.correct?'Richtig! ✨':'Noch nicht ganz.'}</strong>
+    <strong>${training?(state.result.skipped?'Model answer':state.result.correct===true?'Target matched':state.result.correct===false?'Compare with the model':'Compare your answer with the model') :state.result.skipped?'Musterlösung zum Anschauen':state.result.correct===null?(task.kind==='open'?'Eine mögliche Formulierung':task.kind==='cloze'?'Vergleiche mit dem ursprünglichen Satz':'Nicht eindeutig bewertet – bitte vergleichen'):state.result.correct?'Richtig! ✨':'Noch nicht ganz.'}</strong>
     <p>${safe(task.explanation)}</p>
     ${state.result.correct===false?`<p><b>Erwartete Antwort:</b> ${safe(task.correct || task.explanation)}</p>`:''}
-    ${task.kind==='open'?`<div class="example"><span lang="ja">${taskJapanese(task.example)}</span></div>`:''}
+    ${task.kind==='open'?`<div class="example"><span lang="ja">${taskJapanese(task.example)}</span>${training&&task.exampleTranslation?`<span lang="de">${safe(task.exampleTranslation)}</span>`:''}</div>`:''}
     ${task.example && task.kind!=='open'?`<div class="example"><span lang="ja">${taskJapanese(task.example)}</span>${task.exampleTranslation?`<span>${safe(task.exampleTranslation)}</span>`:''}</div>`:''}
-  </div><div class="actions"><button class="button" type="button" data-next>${state.index+1===state.session.tasks.length?'Auswertung ansehen →':'Nächste Aufgabe →'}</button></div>` : '';
+  </div><div class="actions"><button class="button" type="button" data-next>${training?(state.index+1===state.session.tasks.length?'Finish training':'Next prompt'):state.index+1===state.session.tasks.length?'Auswertung ansehen →':'Nächste Aufgabe →'}</button></div>` : '';
   return `<section class="panel question"><span class="pill">${safe(task.label)}</span>
     <p class="task-secondary">${safe(task.secondary)}</p>
     <div class="${isJapanese?'task-jp':'task-de'}" ${isJapanese?'lang="ja" inputmode="text" enterkeyhint="done"':''}>${content}</div>
     ${task.target?`<p class="subtle">Gesuchtes Wort: <span lang="ja">${taskJapanese(task.target)}</span></p>`:''}
     ${task.kind==='cloze' && task.exampleTranslation?`<p class="subtle">Satzbedeutung: ${safe(task.exampleTranslation)}</p>`:''}
+    ${task.audioText&&!answered?`<button class="button secondary" type="button" data-k2-listen ${effects.enabled&&effects.canSpeak()?'':'disabled'}>Play Japanese</button><p class="small muted">Local device voice only. Enable sound or view the model if unavailable.</p>`:''}
     ${control}${feedback}</section>`;
 }
 
@@ -132,15 +132,16 @@ function active() {
   const task = session.tasks[i];
   const completed = i + (state.result ? 1 : 0);
   const percent = (completed / session.tasks.length) * 100;
-  const modeLabel = session.mode==='extension'?'Freiwillig weiterlernen':session.mode==='play'?'Bilder & Satzbau · Training':session.mode==='practice'?'Freiwillig nachüben':session.mode==='daily'?'Meine tägliche Quest':session.mode==='refresh'?'Daily Refresh':session.mode==='guided'?(session.domain==='grammar'?'Grammatik · geführte Übung':'Partikel · geführte Übung'):'Daily Growth · Probe';
+  const modeLabel = session.mode==='training'?trainingProfiles[session.profile].label+' · Training':session.mode==='extension'?'Freiwillig weiterlernen':session.mode==='play'?'Bilder & Satzbau · Training':session.mode==='practice'?'Freiwillig nachüben':session.mode==='daily'?'Meine tägliche Quest':session.mode==='refresh'?'Daily Refresh':session.mode==='guided'?(session.domain==='grammar'?'Grammatik · geführte Übung':'Partikel · geführte Übung'):'Daily Growth · Probe';
   return `<div class="session-top"><div class="status-row"><span class="eyebrow">${modeLabel}</span><span class="muted small">${i+1} / ${session.tasks.length}</span></div>
     <div class="progress" role="progressbar" aria-label="Fortschritt" aria-valuenow="${completed}" aria-valuemin="0" aria-valuemax="${session.tasks.length}"><div style="width:${percent}%"></div></div>
+    ${session.mode==='training'?`<p class="muted small">${session.editorialFallback?'No verified familiar material: short independent sample.':session.comeback?'Comeback · familiar practice only, due dates unchanged.':'Flexible practice · stop whenever you like.'} No account credit.</p>`:''}
     ${session.mode==='daily'?`<p class="muted small">${session.length==='short'?'Kurze Quest':'Daily Mix'} · ${timeLabel(session)} · ${safe(session.growthTitle)} · ${session.growthType==='learned'?'bekanntes Lernziel':'freiwillige Probelektion'} · kein SRS-Eingriff</p>`:''}
     ${session.mode==='extension'?'<p class="muted small">Dein Tagesziel bleibt erhalten. Diese zusätzlichen Übungen sind freiwillig, ohne weitere Tagesgutschrift oder SRS-Buchung.</p>':''}
     ${session.mode==='play'?`<p class="muted small">${session.demo?'Freiwillige Demo mit kuratierten Wörtern – kein gespeicherter Lernnachweis.':'Aus geeigneten gelernten Wörtern und nachgewiesenen Lektionen.'}</p>`:''}
     ${session.mode==='practice'?'<p class="muted small">Einmal erneut abrufen und mit dem Feedback vergleichen. Unklare Texteingaben sind keine festgestellten Fehler.</p>':''}
     ${session.mode==='guided'?`<p class="muted small">Lernziel: ${safe(session.title)} · freies Training ohne SRS-Buchung</p>`:''}
-    </div><div class="session-content">${promptCard(task)}</div><div class="session-dock" aria-label="Antwort und Navigation"><div class="session-control"></div><div class="session-exit-row">${session.mode==='extension'?'<button class="button ghost" type="button" data-return-extension>← Zur Quest-Auswertung</button>':session.mode==='practice'?'<button class="button ghost" type="button" data-return>← Zurück zu deiner Quest-Auswertung</button>':'<button class="button ghost" type="button" data-home>← Übersicht</button>'}<span class="effects-slot"></span></div></div>`;
+    </div><div class="session-content">${promptCard(task)}</div><div class="session-dock" aria-label="Antwort und Navigation"><div class="session-control"></div><div class="session-exit-row">${session.mode==='training'?'<button class="button ghost" type="button" data-k2-pause>Pause</button><button class="button ghost" type="button" data-k2-end>End</button><button class="button ghost" type="button" data-k2-skip '+ (state.result?'disabled':'') +'>Skip</button>':session.mode==='extension'?'<button class="button ghost" type="button" data-return-extension>← Zur Quest-Auswertung</button>':session.mode==='practice'?'<button class="button ghost" type="button" data-return>← Zurück zu deiner Quest-Auswertung</button>':'<button class="button ghost" type="button" data-home>← Übersicht</button>'}<span class="effects-slot"></span></div></div>`;
 }
 
 function practiceSummary() {
@@ -167,6 +168,12 @@ function playSummary() {
 }
 
 function summary() {
+  if(state.session.mode==='training'){
+    const attempted=state.answers.filter(a=>!a.skipped&&!a.acknowledged).length;
+    const viewed=state.answers.filter(a=>a.skipped&&a.viewed).length;
+    const skipped=state.answers.filter(a=>a.skipped&&!a.viewed).length;
+    return `<section class="panel results"><h1>Training finished</h1><p>${attempted} answer attempts · ${viewed} models viewed · ${skipped} skipped · ${state.answers.filter(a=>a.acknowledged).length} explanations read</p><p class="muted small">${state.session.comeback?'Comeback practice leaves every review in its existing queue. ':''}Nothing is saved or credited to your account. These are activity counts, not mastery.</p><button class="button" type="button" data-home>Back to Today's Training</button></section>`;
+  }
   if (state.session.mode === 'extension') return `<section class="panel results"><div class="flower" aria-hidden="true">🌿</div><h1>Ein bisschen weitergelernt.</h1><p>${state.answers.length} zusätzliche Aufgaben aktiv bearbeitet. Dein ursprüngliches Tagesziel bleibt erhalten.</p><p class="muted">Zusatztraining · keine offiziellen SRS-Reviews · keine weitere Tagesgutschrift</p><button class="button" type="button" data-return-extension>Zurück zu deiner Quest-Auswertung</button></section>`;
   if (state.session.mode === 'play') return playSummary();
   if (state.session.mode === 'practice') return practiceSummary();
@@ -203,6 +210,7 @@ function summary() {
 }
 
 function render(focus = false) {
+  root.setAttribute('lang',!state.session||state.session.mode==='training'?'en':'de');
   root.setAttribute('aria-live',isPlayTask(state.session?.tasks[state.index])?'off':'polite');
   root.innerHTML = !state.session ? home() : state.index >= state.session.tasks.length ? summary() : active();
   const inTask = Boolean(state.session && state.index < state.session.tasks.length);
@@ -248,6 +256,37 @@ function start(mode, pathId = null) {
   state.completion = null;
   state.composing = false;
   render(true);
+}
+
+function startTraining(){
+  if(state.pausedTraining)return;
+  const session=buildTrainingPlan({profile:state.trainingProfile,comeback:state.comeback,cards:state.source?.learned||[],save:state.save,day:todayKey(),now:Date.now(),audio:effects.enabled&&effects.canSpeak()});
+  if(!session.tasks.length)return;
+  state.session=session;state.index=0;state.result=null;state.answers=[];state.completion=null;state.play=freshPlayState();state.composing=false;state.practiceOrigin=null;state.extensionOrigin=null;render(true);
+}
+function pauseTraining(){
+  if(state.session?.mode!=='training'||state.play?.busy||state.composing)return;
+  const draft=root.querySelector('#dailyAnswer')?.value||'';
+  state.pausedTraining={session:state.session,index:state.index,result:state.result,answers:state.answers,play:state.play,draft};
+  window.speechSynthesis?.cancel?.();state.session=null;state.result=null;render(true);
+}
+function resumeTraining(){
+  const paused=state.pausedTraining;if(!paused||state.session)return;
+  state.pausedTraining=null;
+  Object.assign(state,{session:paused.session,index:paused.index,result:paused.result,answers:paused.answers,play:paused.play,completion:null,composing:false});
+  render(true);
+  const field=root.querySelector('#dailyAnswer');if(field&&!state.result)field.value=paused.draft;
+}
+function endTraining(){
+  if(state.session?.mode!=='training')return;
+  window.speechSynthesis?.cancel?.();state.index=state.session.tasks.length;state.result=null;render(true);
+}
+function skipTraining(){
+  if(state.session?.mode!=='training'||state.result||state.play?.busy||state.composing)return;
+  const task=state.session.tasks[state.index];if(!task)return;
+  window.speechSynthesis?.cancel?.();
+  state.answers.push({taskId:task.id,kind:task.kind,correct:null,skipped:true});
+  state.index++;state.result=null;state.play=freshPlayState();render(true);
 }
 
 function startPractice() {
@@ -296,7 +335,7 @@ function answer(response, skipped = false) {
   if (isPlayTask(task) && state.play.assetFailed) return;
   if (!skipped && !String(response).trim()) {
     const input = root.querySelector('#dailyAnswer');
-    input?.setCustomValidity('Schreibe erst einen eigenen Versuch oder wähle „Nur Musterlösung ansehen“.');
+    input?.setCustomValidity(state.session.mode==='training'?'Enter an answer or choose View model.':'Schreibe erst einen eigenen Versuch oder wähle „Nur Musterlösung ansehen“.');
     input?.reportValidity();
     return;
   }
@@ -304,10 +343,10 @@ function answer(response, skipped = false) {
   if (playResult && !playResult.complete) return;
   const evaluated = playResult ? playResult.correct : isCorrect(task, response);
   // A different free-text translation can be valid: never confidently mark it wrong.
-  const correct = evaluated === false && (task.kind === 'production' || task.kind === 'meaning-type') ? null : evaluated;
+  const correct = state.session.mode==='training'&&(skipped||task.scored===false)?null:evaluated === false && (task.kind === 'production' || task.kind === 'meaning-type') ? null : evaluated;
   const displayed = task.kind==='sentence-tiles' ? sentenceText(task,response) : task.kind==='image-matching' ? `${response.length} Paare` : String(response);
   state.result = { correct, response:displayed, skipped };
-  state.answers.push({taskId:task.id,kind:task.kind,correct,response:displayed,activityResponse:isPlayTask(task)?(Array.isArray(response)?[...response]:response):undefined,skipped,pairCount:task.pairs?.length||0,attemptErrors:state.play?.errors||0});
+  state.answers.push({taskId:task.id,kind:task.kind,correct,response:displayed,activityResponse:isPlayTask(task)?(Array.isArray(response)?[...response]:response):undefined,skipped,pairCount:task.pairs?.length||0,attemptErrors:state.play?.errors||0,...(state.session.mode==='training'&&skipped?{viewed:true}:{})});
   render();
   if (correct===true && task.kind!=='image-matching') void effects.success(root.querySelector('.feedback'));
   const button = root.querySelector('[data-next]');
@@ -319,10 +358,11 @@ function next() {
   const task = state.session.tasks[state.index];
   if (task.kind !== 'lesson' && !state.result) return;
   if (task.kind === 'lesson') state.answers.push({taskId:task.id,correct:null,acknowledged:true});
+  if(state.session.mode==='training')window.speechSynthesis?.cancel?.();
   state.index++;
   state.result = null;
   state.play = freshPlayState();
-  if (state.index === state.session.tasks.length && !['practice','play','extension'].includes(state.session.mode)) {
+  if (state.index === state.session.tasks.length && !['practice','play','extension','training'].includes(state.session.mode)) {
     const completion = assessCompletion(state.session, state.answers);
     const day = todayKey(); // Credit the local calendar day of finishing, not starting.
     const alreadyDone = state.completedDays.includes(day);
@@ -371,8 +411,8 @@ function handlePlayClick(event){
 }
 function updateEffectsControls(){
   const toggle=feedbackToggle;
-  toggle.textContent=`Ton/Haptik: ${effects.enabled?'an':'aus'}`;toggle.setAttribute('aria-pressed',String(effects.enabled));
-  root.querySelectorAll('[data-listen]').forEach(button=>{button.disabled=!effects.enabled||!effects.canSpeak();});
+  toggle.textContent=`Sound / haptics: ${effects.enabled?'on':'off'}`;toggle.setAttribute('aria-pressed',String(effects.enabled));
+  root.querySelectorAll('[data-listen],[data-k2-listen]').forEach(button=>{button.disabled=!effects.enabled||!effects.canSpeak();});
 }
 feedbackToggle.addEventListener('click',()=>{effects.setEnabled(!effects.enabled);updateEffectsControls();});
 window.speechSynthesis?.addEventListener?.('voiceschanged',updateEffectsControls);
@@ -383,6 +423,15 @@ root.addEventListener('error',event=>{
 },true);
 
 root.addEventListener('click', event => {
+  const profile=event.target.closest('[data-k2-profile]');
+  if(profile&&!state.session&&Object.hasOwn(trainingProfiles,profile.dataset.k2Profile)){state.trainingProfile=profile.dataset.k2Profile;render();root.querySelector('[data-k2-profile="'+state.trainingProfile+'"]')?.focus();return;}
+  if(event.target.closest('[data-k2-start]')){startTraining();return;}
+  if(event.target.closest('[data-k2-pause]')){pauseTraining();return;}
+  if(event.target.closest('[data-k2-resume]')){resumeTraining();return;}
+  if(event.target.closest('[data-k2-discard]')&&!state.session){state.pausedTraining=null;render(true);return;}
+  if(event.target.closest('[data-k2-end]')){endTraining();return;}
+  if(event.target.closest('[data-k2-skip]')){skipTraining();return;}
+  if(event.target.closest('[data-k2-listen]')){const task=state.session?.tasks[state.index];if(task?.audioText)effects.speak(task.audioText);return;}
   if (handlePlayClick(event)) return;
   const guidedButton = event.target.closest('[data-guided]');
   if (guidedButton) { start('guided', guidedButton.dataset.guided); return; }
@@ -403,6 +452,12 @@ root.addEventListener('click', event => {
   }
 });
 
+root.addEventListener('change',event=>{
+  if(event.target.matches('[data-k2-comeback]'))state.comeback=event.target.checked;
+});
+root.addEventListener('toggle',event=>{
+  if(event.target.matches('.k2-queue'))state.queueOpen=event.target.open;
+},true);
 root.addEventListener('compositionstart', () => { state.composing = true; });
 root.addEventListener('compositionend', () => { state.composing = false; });
 root.addEventListener('input', event => {

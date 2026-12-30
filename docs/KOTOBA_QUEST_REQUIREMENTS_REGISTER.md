@@ -1,9 +1,9 @@
 # Kotoba Quest Reimagined – Anforderungsregister
-Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängiger K1-Pilot, Konsolidierungsbasis main 8029087 · P0-Sicherheitsfreigabe ausstehend
+Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1/K2-Vorschau, K2-Basis main 65d199e · P0-Sicherheitsfreigabe ausstehend
 
-Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K2–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
+Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1/K2-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K3–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
 
-**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2+ sind nicht beauftragt/implementiert in diesem Schritt.
+**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); keine Freigabe für K3+.
 
 ## KQ-K0-SAFE · P0
 **Anforderung:** Vollständige Datensicherung und Kanji-Forensik nach Migration Handoff §§3–8.
@@ -84,7 +84,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Pflichtsession, versteckte Navigation, rote Review-Schuld als Hauptansicht.
 
-**Implementierungsort:** K2 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** daily.html; daily.css; daily.js; daily-experience-view.mjs; tests/daily-experience.test.mjs. **Status:** TEILWEISE. **Nachweis:** drei wählbare Zeitrichtwerte (keine Timer), Pause/Fortsetzen inkl. Entwurf innerhalb der Seite, Skip/End, direkte Links zu Training, Gesprächschallenge, Dungeon, Lab und Voice Cards; keine Pflichtsession oder rote Schuldansicht. Ältere Übungstexte teilweise Deutsch, eigenständige Chat-/Social-Funktionen nicht angebunden; mobile echte Browser-QA und Zeiten ungeprüft.
 
 ## KQ-K2-COME · P1
 **Anforderung:** Comeback Mode und begrenzte Wiederholungslast.
@@ -93,7 +93,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Backlog löschen oder alles auf einmal erzwingen.
 
-**Implementierungsort:** K2 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** daily-experience.mjs; daily-experience-view.mjs; tests/daily-experience.test.mjs. **Status:** TEILWEISE. **Nachweis:** freiwilliger Comeback-Schalter, exakt zuordenbare fällige Wörter zuerst, höchstens sechs persönliche Wörter plus bereits abgeschlossener Lernpfad (maximal zehn Aufgaben); bei fehlenden vertrauten Daten ausdrücklich unabhängige Kurzprobe. Alle identifizierbaren lokalen fälligen Wörter einsehbar, Link zur bestehenden Queue. Kein Löschen/Reset/Zwang. Vollständigkeit des produktiven Backlogs, automatische Pausenerkennung, kalenderübergreifende Verteilung und echte Fälligkeiten ungeprüft bzw. nicht implementiert.
 
 ## KQ-K2-TASK · P1
 **Anforderung:** Abwechslungsreiche Übungen für Vokabeln, Grammatik, Partikel, Kanji, Listening, Produktion.
@@ -102,7 +102,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Nur Multiple Choice oder identische Übersetzungsfragen mit neuer Optik.
 
-**Implementierungsort:** K2 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** daily-experience.mjs; daily.js; content/language/daily-revisions-v1.mjs; tests/daily-experience.test.mjs. **Status:** TEILWEISE. **Nachweis:** aktiver Abruf in beiden Richtungen, Kontextlücke, Kanji-Lesung bei geeigneten Wörtern, vorhandene geführte Grammatik-/Partikelfolgen, visuelle Aufgaben, Situationsproduktion, Modellvergleich und optionales lokales TTS; Hilfen, Skip und alte Modi erhalten. Keine reine Multiple-Choice-Oberfläche. Keine nachgewiesene Wochenabdeckung, muttersprachliche Inhalts-QA oder reale Hör-/Geräte-QA; keine neue Kompetenz- oder Kanji-Evidenz.
 
 ## KQ-K2-REWARD · P1
 **Anforderung:** Streaks, Daily Quests und Life-RPG-Rewards ohne Zwang.
@@ -111,7 +111,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Spielzeit als Sprachleistung oder doppelte XP.
 
-**Implementierungsort:** K2 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** daily.js; daily-completion.mjs (unverändert); tests/daily-experience.test.mjs. **Status:** BLOCKIERT (P0 für persistente Änderungen). **Nachweis:** neuer Trainingsmodus ausdrücklich uncredited, keine Persistenz, keine XP/Bridge-/SRS-Events; simulierte UI und Regressionstests bestätigen keine Seiten-Quest-Gutschrift. Bestehende flüchtige Classic-Quest bleibt; dauerhafte kurze Aktivität, Streak-Pause, Reward-ID-Erhalt im echten Datenbestand und produktive Bridge-Deduplikation ungeprüft/nicht implementiert. Keine Spielzeit als Kompetenznachweis.
 
 ## KQ-K3-CLASSIC · P0
 **Anforderung:** Bestehenden direkten Vokabelkampf als eigenständige Wahl erhalten.
