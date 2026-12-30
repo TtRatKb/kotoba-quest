@@ -1,0 +1,16 @@
+# K7 · Japanese Mastery (isolated preview)
+
+Basis: main eaaa6c6; K0/P0 forensics and account integration remain blocked. No live data, SRS, feedback import into learning data, rewards, account writes, migrations or deployment operations. Only navigation links added to Daily and Language Lab.
+
+## KQ-K7-MASTERY · TEILWEISE
+
+- Six separate skill evidence cards: Vocabulary, Reading, Listening, Speaking, Writing and Grammar. Unknown stays unknown; no XP, review count, synthetic mastery percent, inferred proficiency or JLPT certification. Only independent target matches/nonmatches for closed tasks; target matching is limited (alternative natural wording may not match).
+- Two original editorially parallel forms A/B, 12 prompts each, matching task blueprint and different transfer contexts. Date, form, individual item status, assistance, optional self-check and completed synthetic playback conditions are recorded. Skips and early exits leave unknowns. No timer. Listening requires completed local Japanese TTS playback; showing the transcript or model excludes independent evidence. Device voice availability and native natural speech validity unverified.
+- Speaking/writing are voluntary self-observations, not measured pronunciation, fluency or writing competence. No claims beyond task evidence. Comparison only for independent complete skill item sets with different forms marked unseen, chronological dates, and matching listening voice/repeat conditions. Forms are not psychometrically equated; counts do not demonstrate validated competence gain. Prior exposure beyond current page and loaded reports cannot be verified.
+- Report v1 export only on request, no raw answers, audio or drafts; strict bounded schema, item IDs, consent before adding validated report, duplicates/conflicts guarded. Imported evidence is unverified user-supplied. Page-only state (up to 20 reports); save JSON yourself and load it later. No localStorage, IndexedDB, account sync or persistence changes. Unknown existing competence is not inferred from SRS.
+- Five practical challenges: five-minute everyday conversation (self-paced), clarify misunderstanding, casual contractions, tell about a book, paraphrase a concept in Japanese. Self-reported attempt separate from profile. Optional K6-compatible quest prompt/JSON exchange, no automatic feedback/score/reward merge.
+- Not fulfilled/unchecked: real longitudinal competence gain, external assessment of speaking/writing, calibrated placement or level estimate, genuine native-speaker audio, validated transfer equivalence, actual visual/device accessibility and browser interaction (Chromium binary missing). No certification, no fabricated scores, no review-count proxy. K8 and P0 live-data checks remain open.
+
+## Verification
+
+Run `node --test tests/*.test.mjs`, `node scripts/validate-daily-original-contexts.mjs`, `node scripts/audit-daily-streak-isolation.mjs`. New tests cover forms, answer/support/skip state, playback evidence, comparison conditions, report roundtrip/strict validation/conflict, escaping, challenges, rendering and controller flow. Standalone browser smoke `node tests/browser/japanese-mastery.cjs` denied storage and external requests by design; attempted but Chromium executable absent. Re-run in browser-equipped environment. No claim of visual QA or real audio quality.

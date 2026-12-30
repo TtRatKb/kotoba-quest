@@ -23,6 +23,7 @@ export function dailyExperienceHome({state,day,now,streak,safe}){
       <a href="${safe(state.mainApp)}">Open the existing review queue</a></details>`:'<p class="note">Review snapshot unavailable. Independent editorial practice is still available; no review count is assumed.</p>'}
   </section>
   <section class="k2-links" aria-label="Explore Kotoba Quest">
+    <a class="k2-link" href="./japanese-mastery.html"><strong>Japanese Mastery</strong><span>Skill evidence &amp; real-world challenges</span></a>
     <a class="k2-link" href="./conversation-studio.html"><strong>Conversation Studio</strong><span>Listening, shadowing &amp; ChatGPT quests</span></a>
     <a class="k2-link" href="./language-lab-conversation.html"><strong>Conversation challenge</strong><span>Mini conversations &amp; transfer</span></a>
     <a class="k2-link" href="./dungeon-modes.html"><strong>Dungeon</strong><span>Choose your combat style</span></a>
