@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parseCoreCatalog} from '../language-lab.mjs';
 import {contextPack} from '../content/language/core-context-v1.mjs';
-import {verifiedContextCards,contextualSession} from '../language-lab-core-context.mjs';
+import {retryContexts} from '../content/language/core-context-retry-v1.mjs';
+import {verifiedContextCards,contextualSession,alternateContext,MAX_CONTEXT_RETRIES} from '../language-lab-core-context.mjs';
 const source=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const pack=parseCoreCatalog(source('index.html'));
 test('every candidate is bound to the exact current Core identity and has a complete original model',()=>{
@@ -41,7 +42,7 @@ test('skip, reveal, next, early end, restart and empty sessions never produce ma
   assert.equal(contextualSession([]).state().finished,true);
 });
 test('standalone context UI only reads the public catalog, contains no persistence or review integrations',()=>{
-  const files=['language-lab-core-context.mjs','language-lab-core-context-ui.mjs','language-lab-core-context.html','content/language/core-context-v1.mjs'];
+  const files=['language-lab-core-context.mjs','language-lab-core-context-ui.mjs','language-lab-core-context.html','content/language/core-context-v1.mjs','content/language/core-context-retry-v1.mjs'];
   for(const f of files)assert.doesNotMatch(source(f),/\b(?:localStorage|sessionStorage|indexedDB|firebase|setDoc|updateDoc|postMessage|KotobaQuestExternalReviewApi|sendBeacon)\b/i);
   assert.match(source('language-lab-core-context-ui.mjs'),/fetch\('\.\/index\.html',\{cache:'no-store',credentials:'omit'\}\)/);
   assert.match(source('language-lab.html'),/href="\.\/language-lab-core-context.html"/);
@@ -52,6 +53,7 @@ test('UI smoke: verified catalog, reveal learner draft, clear model on next, ski
     constructor(){this.textContent='';this.value='';this.hidden=true;this.events=new Map();}
     addEventListener(event,fn){this.events.set(event,fn);}
     emit(event,e={preventDefault(){}}){this.events.get(event)?.(e);}
+    setAttribute(){}
     focus(){}
   }
   const get=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id);};
@@ -80,6 +82,24 @@ test('UI smoke: verified catalog, reveal learner draft, clear model on next, ski
     get('context-next').emit('click');get('context-end').emit('click');
     assert.equal(get('context-summary').textContent,'1 model answers viewed · 1 skipped · 14 not completed.');
     get('context-restart').emit('click');assert.equal(get('context-progress').textContent,'1 / 16');
+    get('context-form').emit('submit');
+    assert.equal(get('context-mark').hidden,false);
+    get('context-mark').emit('click');assert.equal(get('context-mark').textContent,'Remove mark');
+    get('context-next').emit('click');
+    for(let i=1;i<16;i++){
+      get('context-form').emit('submit');get('context-next').emit('click');
+    }
+    assert.equal(get('context-retry-start').hidden,false);
+    assert.equal(get('context-retry-start').textContent,'Practise marked words (1)');
+    get('context-retry-start').emit('click');
+    assert.equal(get('context-progress').textContent,'New context · 1 / 1');
+    assert.equal(get('context-example').textContent,'');
+    assert.equal(get('context-answer').value,'');
+    get('context-form').emit('submit');
+    assert.equal(get('context-example').textContent,'友達に料理を習っている。');
+    assert.equal(get('context-mark').hidden,true);
+    get('context-next').emit('click');
+    assert.equal(get('context-retry-start').hidden,true);
     elements.clear();globalThis.fetch=async()=>({ok:false});
     await import('../language-lab-core-context-ui.mjs?failed');
     await new Promise(resolve=>setImmediate(resolve));
@@ -88,4 +108,63 @@ test('UI smoke: verified catalog, reveal learner draft, clear model on next, ski
   }finally{
     globalThis.document=oldDoc;globalThis.fetch=oldFetch;
   }
+});
+test('all 16 verified identities have distinct alternate contexts with a valid model gap',()=>{
+  const cards=verifiedContextCards(pack);
+  assert.deepEqual(new Set(Object.keys(retryContexts)),new Set(cards.map(c=>c.packEntryId)));
+  for(const card of cards){
+    const variant=alternateContext(card);
+    for(const field of ['packEntryId','word','reading','group','note'])assert.equal(variant[field],card[field]);
+    assert.notEqual(variant.cloze,card.cloze);assert.notEqual(variant.cue,card.cue);
+    assert.equal(variant.cloze.split('___').length,2);
+    assert.equal(variant.example,variant.cloze.replace('___',variant.answer));
+    for(const field of ['cue','answer','translation'])assert(variant[field].trim());
+  }
+  assert.equal(alternateContext({packEntryId:'not-present'}),null);
+});
+test('only explicit, reversible post-reveal marks qualify after two other viewed examples',()=>{
+  const cards=verifiedContextCards(pack).slice(0,6),s=contextualSession(cards);
+  s.toggleMark();assert.equal(s.retryState().marked,false);
+  s.reveal();s.toggleMark();s.toggleMark();s.advance(); // unmarked
+  s.reveal();s.toggleMark();s.advance(); // qualifies after 2 later views
+  s.advance(); // skip
+  s.reveal();s.advance();
+  s.reveal();s.toggleMark();s.advance(); // only one later view
+  s.reveal();s.advance();
+  assert.equal(s.retryState().markedCount,2);
+  assert.equal(s.retryState().available,1);
+  assert.equal(s.retryState().deferred,1);
+  assert(s.startRetry());
+  assert.equal(s.state().card.packEntryId,cards[1].packEntryId);
+  assert.notEqual(s.state().card.example,cards[1].example);
+  assert.equal(s.state().revealed,false);
+  s.reveal();s.toggleMark();assert.equal(s.retryState().marked,false);s.advance();
+  assert.equal(s.retryState().available,0);
+  assert.equal(s.startRetry(),false);
+});
+test('skips do not satisfy spacing; early end never creates further prompts',()=>{
+  const cards=verifiedContextCards(pack).slice(0,4),s=contextualSession(cards);
+  s.reveal();s.toggleMark();s.advance();s.advance();s.advance();s.advance();
+  assert.equal(s.retryState().available,0);assert.equal(s.startRetry(),false);
+  const early=contextualSession(cards);
+  early.reveal();early.toggleMark();early.advance();
+  early.reveal();early.advance();early.reveal();early.advance();
+  early.end();
+  assert.equal(early.retryState().available,0);assert.equal(early.startRetry(),false);
+});
+test('retry round is opt-in, limited to four unique first-marked eligible IDs and cannot loop',()=>{
+  const cards=verifiedContextCards(pack),s=contextualSession(cards);
+  for(const c of cards){s.reveal();s.toggleMark();s.advance();}
+  assert.equal(s.retryState().available,MAX_CONTEXT_RETRIES);
+  assert.equal(s.retryState().markedCount,16);
+  assert.equal(s.retryState().deferred,12);
+  assert.equal(s.state().finished,true);
+  assert(s.startRetry());assert.equal(s.startRetry(),false);
+  const ids=[];
+  while(!s.state().finished){ids.push(s.state().card.packEntryId);s.reveal();s.advance();}
+  assert.deepEqual(ids,cards.slice(0,4).map(c=>c.packEntryId));
+  assert.equal(s.retryState().initialSummary.seen,16);
+  assert.equal(s.state().seen,4);
+  assert.equal(s.startRetry(),false);
+  assert.equal(contextualSession(cards).retryState().markedCount,0);
 });

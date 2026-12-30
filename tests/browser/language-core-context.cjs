@@ -50,9 +50,18 @@ const root=path.resolve(__dirname,'../..');
     assert.equal(await page.locator('#context-progress').textContent(),i+' / 16');
     await page.getByRole('button',{name:'Reveal',exact:true}).click();
     assert(await page.locator('#context-example').textContent());
+    if(i===1)await page.getByRole('button',{name:'Mark for another context'}).click();
     await page.getByRole('button',{name:'Next',exact:true}).click();
    }
    assert.match(await page.locator('#context-summary').textContent(),/16 model answers viewed · 0 skipped · 0 not completed/);
+   await page.getByRole('button',{name:'Practise marked words (1)'}).click();
+   assert.equal(await page.locator('#context-progress').textContent(),'New context · 1 / 1');
+   assert.equal(await page.locator('#context-example').textContent(),'');
+   await page.getByRole('button',{name:'Reveal',exact:true}).click();
+   assert.equal(await page.locator('#context-example').textContent(),'友達に料理を習っている。');
+   assert(await page.locator('#context-mark').isHidden());
+   await page.getByRole('button',{name:'Next',exact:true}).click();
+   assert(await page.locator('#context-retry-start').isHidden());
    await page.reload();await page.locator('#context-panel').waitFor();
    assert.equal(await page.locator('#context-progress').textContent(),'1 / 16');
    assert.deepEqual(await page.evaluate(()=>window.accesses),[]);
