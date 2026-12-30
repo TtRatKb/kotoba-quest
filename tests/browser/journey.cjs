@@ -41,26 +41,28 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    }
    await page.goBack();await heading('Adventure');
    await page.locator('.nav a[href="#home"]').click();await heading('Dein neuer Lernweg');
-   await page.getByRole('link',{name:'Einstufung vorbereiten'}).click();await heading('Deinen Ausgangspunkt vorbereiten');
+   await page.getByRole('link',{name:'Einstufung starten'}).click();await heading('Deinen Ausgangspunkt finden');
    await page.locator('[data-variant="detailed"]').click();await heading('Placement-Session');
    const sessionId=await page.locator('.session-host .mono').innerText();
+   await page.locator('input[name=answer]').first().check();await page.locator('#submit-answer').click();await page.getByText('1 Aufgaben bearbeitet',{exact:true}).waitFor();
+   await page.locator('#dont-know').click();await page.getByText('2 Aufgaben bearbeitet',{exact:true}).waitFor();
    await page.getByRole('button',{name:'Pausieren'}).click();await page.getByText('Pausiert',{exact:true}).waitFor();
    await settings();await heading('Einstellungen');
    await page.locator('#ui-language').selectOption('en');await heading('Settings');
    await page.locator('#answer-language').selectOption('en');await page.locator('#daily-minutes').selectOption('10');
    await page.locator('#adventure-visible').uncheck();assert.equal(await page.locator('.nav a[href="#adventure"]').count(),0);
    await page.evaluate(()=>location.hash='adventure');await heading('Your new learning journey');
-   await page.getByRole('link',{name:'Resume preparation'}).click();await heading('Placement session');
+   await page.getByRole('link',{name:'Resume placement'}).click();await heading('Placement session');
    assert.equal(await page.locator('.session-host .mono').innerText(),sessionId);
-   await page.getByRole('button',{name:'Resume',exact:true}).click();await page.getByText('Prepared',{exact:true}).waitFor();
-   await page.getByRole('button',{name:'End preparation'}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();
+   await page.getByRole('button',{name:'Resume',exact:true}).click();await page.getByText('In progress',{exact:true}).waitFor();
+   await page.getByRole('button',{name:'Finish with partial result'}).click();await page.getByRole('button',{name:'Cancel',exact:true}).click();
    assert.equal(await page.locator('.session-host .mono').innerText(),sessionId);
    const dl=page.waitForEvent('download');await page.locator('#save-profile').click();const d=await dl;const json=await fs.readFile(await d.path(),'utf8');const saved=JSON.parse(json);
    assert.equal(saved.activeSession.sessionId,sessionId);assert.equal(saved.preferences.uiLanguage,'en');assert.equal(saved.preferences.answerLanguage,'en');assert.equal(saved.preferences.adventureVisible,false);assert.equal(saved.preferences.dailyMinutes,10);assert.deepEqual(saved.evidence,[]);assert.deepEqual(saved.reviewRecords,[]);
    await page.locator('#confirm-download').click();await page.getByText('File backup confirmed.',{exact:false}).waitFor();assert.equal(await page.locator('.dirty').count(),0);
    // File is the only persistence; reload creates a distinct new profile until explicit import.
    assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
-   await page.reload();await heading('Placement-Session');await page.getByText('Keine Session vorbereitet.').waitFor();
+   await page.reload();await heading('Placement-Session');await page.getByText('Keine laufende Einstufung.').waitFor();
    await settings();await heading('Einstellungen');
    const upload=async content=>page.locator('#profile-file').setInputFiles({name:'profile.json',mimeType:'application/json',buffer:Buffer.from(content)});
    await upload('{"vocabulary":[]}');await page.getByRole('alert').waitFor();assert.equal(await page.locator('#accept-import').count(),0);
@@ -68,10 +70,10 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    await page.getByRole('button',{name:'Abbrechen',exact:true}).click();assert.equal(await page.locator('#import-preview').count(),0);
    await upload(json);await page.locator('#import-consent').check();await page.locator('#accept-import').click();await heading('Settings');
    assert((await page.locator('main').innerText()).includes(saved.profileId));assert.equal(await page.locator('#ui-language').inputValue(),'en');assert.equal(await page.locator('#adventure-visible').isChecked(),false);
-   await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');await page.getByRole('link',{name:'Resume preparation'}).click();await heading('Placement session');
+   await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');await page.getByRole('link',{name:'Resume placement'}).click();await heading('Placement session');
    assert.equal(await page.locator('.session-host .mono').innerText(),sessionId);
-   await page.getByRole('button',{name:'End preparation'}).click();await page.locator('#confirm-end').click();await heading('Prepare your starting point');
-   assert.equal(await page.locator('[data-variant]').count(),2);
+   await page.getByRole('button',{name:'Finish with partial result'}).click();await page.locator('#confirm-end').click();await heading('Competency profile');
+   await page.getByText('Your placement result',{exact:true}).waitFor();await page.getByText('Tasks and models from the latest test',{exact:true}).waitFor();
    assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
    assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
    await context.close();

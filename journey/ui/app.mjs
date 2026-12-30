@@ -1,20 +1,26 @@
-import {createProfile,setPreferences,prepareSession,setSessionStatus,cancelSession,exportProfile,previewImport,acceptImport,MAX_FILE_BYTES,START_BANDS,DAILY_MINUTES} from '../profile/profile.mjs';
+import {createProfile,setPreferences,prepareSession,setSessionStatus,cancelSession,submitPlacement,markPlacementSupport,MAX_PLACEMENTS,exportProfile,previewImport,acceptImport,MAX_FILE_BYTES,START_BANDS,DAILY_MINUTES} from '../profile/profile.mjs';
 import {t as translate} from './i18n.mjs';
 import {PRIMARY,routeFor} from './router.mjs';
 import {h,button,link} from './dom.mjs';
 import {sessionHost} from './session-view.mjs';
+import {currentItem,SKILLS} from '../core/placement.mjs';
+import {exerciseView} from './exercise-view.mjs';
+import {createLocalAudio} from './audio.mjs';
+import {skillCards,resultsView,recommendationView} from './results-view.mjs';
 
 const root=document.querySelector('#journey-app');
 const skip=document.querySelector('#skip-link');
+const audio=createLocalAudio();
+let includeOpen=false;
 let profile=createProfile(), savedRevision=null, savedIdentity=null, downloadCandidate=null, notice=null,error=null, pending=null, consent=false, confirmEnd=false, fileRead=0;
 const t=(key,vars)=>translate(profile.preferences.uiLanguage,key,vars);
 const route=()=>routeFor(location.hash,profile.preferences.adventureVisible);
 const dirty=()=>savedIdentity!==profile.profileId||savedRevision!==profile.revision;
-const skills=['vocabularyReception','vocabularyProduction','kanji','grammar','reading','listening','speaking','writing'];
+
 const go=target=>{if(location.hash==='#'+target)render();else location.hash=target;};
 const invalidateImport=()=>{pending=null;consent=false;fileRead++;};
 function update(next,focus){
- if(next!==profile){profile=next;downloadCandidate=null;invalidateImport();notice=null;error=null;}
+ if(next!==profile){audio.cancel();profile=next;downloadCandidate=null;invalidateImport();notice=null;error=null;}
  render(focus);
 }
 const change=(key,value,id)=>update(setPreferences(profile,{[key]:value}),id);
@@ -23,9 +29,7 @@ const state=(title,body)=>h('div',{class:'state-panel'},h('h3',{},t(title)),h('p
 function externalLinks(items){
  return card(t('existing'),h('p',{class:'muted'},t('existingHint')),h('div',{class:'extension-links'},items.map(([label,href])=>link(t(label),href,{class:'extension-link'}))));
 }
-function skillList(){
- return h('ul',{class:'skill-grid'},skills.map(key=>h('li',{class:'skill'},h('span',{class:'skill-name'},t(key)),h('span',{class:'skill-state'},h('span',{class:'dot','aria-hidden':'true'}),t('unknown')))));
-}
+function skillList(){return skillCards(profile,t);}
 function save(){
  try{
   const blob=new Blob([exportProfile(profile)],{type:'application/json'});
@@ -39,18 +43,21 @@ function save(){
  render('save-profile');
 }
 function home(){
+ const done=profile.placements.length>0,active=!!profile.activeSession;
  return [
-  h('section',{class:'hero'},h('div',{},h('p',{class:'eyebrow'},t('today')),h('h2',{},t('newStart')),h('p',{},t('homeIntro')),
-    link(t(profile.activeSession?'resume':'readiness'),profile.activeSession?'#session':'#placement',{class:'button primary'}),h('p',{class:'small'},t('prepareHint'))),
-    h('div',{class:'hero-status'},h('span',{class:'status'},t('unknown')),h('strong',{},t('daily')),h('span',{class:'time'},t('minutes',{n:profile.preferences.dailyMinutes})),h('span',{},t('dailyHint')),link(t('editPreferences'),'#settings',{class:'text-link'}))),
-  card(t('skills'),h('p',{class:'muted'},t('unknownHint')),skillList())
+  h('section',{class:'hero'},h('div',{},h('p',{class:'eyebrow'},t('today')),h('h2',{},t(done?'resultReady':'newStart')),h('p',{},t(done?'resultIntro':'homeIntro')),
+    link(t(active?'resume':done?'viewResult':'readiness'),active?'#session':done?'#progress':'#placement',{class:'button primary'}),h('p',{class:'small'},t('prepareHint'))),
+    h('div',{class:'hero-status'},h('span',{class:'status'},active?t('answered',{n:profile.activeSession.cursor}):done?t('assessmentCount',{n:profile.placements.length}):t('unknown')),h('strong',{},t('daily')),h('span',{class:'time'},t('minutes',{n:profile.preferences.dailyMinutes})),h('span',{},t('dailyHint')),link(t('editPreferences'),'#settings',{class:'text-link'}))),
+  card(t('skills'),h('p',{class:'muted'},t(done?'resultIntro':'unknownHint')),skillList()),done?recommendationView(profile,t):null
  ];
 }
-function learn(){return [h('p',{class:'page-intro'},t('learningIntro')),h('div',{class:'two-columns'},card(t('themes'),h('p',{},t('themesPending'))),card(t('subjects'),h('p',{},t('subjectsPending')))),skillList()];}
+function learn(){return [h('p',{class:'page-intro'},t('learningIntro')),
+ card(t('focus'),h('div',{class:'fields'},selectField('focus-skill','focus','focusSkill',[[null,t('automatic')],...SKILLS.map(s=>[s,t(s)])]),selectField('focus-band','focusBand','focusBand',[[null,t('automatic')],...START_BANDS.map(b=>[b,b])]))),
+ recommendationView(profile,t),h('div',{class:'two-columns'},card(t('themes'),h('p',{},t('themesPending'))),card(t('subjects'),h('p',{},t('subjectsPending')))),skillList()];}
 function practice(){return [card(t('practiceTitle'),h('p',{},t('practicePending'))),externalLinks([['dailyLab','./daily.html'],['lab','./language-lab.html']])];}
 function immersion(){return [card(t('immersionTitle'),h('p',{},t('immersionPending'))),externalLinks([['conversation','./conversation-studio.html'],['lab','./language-lab.html']])];}
 function adventure(){return [card(t('adventureTitle'),h('p',{},t('adventurePending')),link(t('editPreferences'),'#settings',{class:'button secondary'})),externalLinks([['dungeon','./dungeon-modes.html'],['hero','./hero-life.html']])];}
-function progress(){return [h('div',{class:'two-columns'},card(t('jlpt'),h('p',{},t('jlptUnknown'))),card(t('canDo'),h('p',{},t('canDoUnknown')))),card(t('skills'),h('p',{class:'muted'},t('unknownHint')),skillList()),externalLinks([['mastery','./japanese-mastery.html']])];}
+function progress(){const result=resultsView(profile,t);return result?[result,recommendationView(profile,t)]:[h('div',{class:'two-columns'},card(t('jlpt'),h('p',{},t('jlptUnknown'))),card(t('canDo'),h('p',{},t('canDoUnknown')))),card(t('skills'),h('p',{class:'muted'},t('unknownHint')),skillList()),externalLinks([['mastery','./japanese-mastery.html']])];}
 function selectField(id,label,key,values){
  const select=h('select',{id,onChange:e=>change(key,key==='dailyMinutes'?Number(e.target.value):e.target.value||null,id)},values.map(([value,name])=>h('option',{value:value??'',selected:profile.preferences[key]===value},name)));
  return h('div',{class:'field'},h('label',{for:id},t(label)),select);
@@ -62,7 +69,7 @@ function previewPanel(){
  const apply=()=>{
   const result=acceptImport(profile,pending,consent);
   if(!result.ok){error=result.error;invalidateImport();render('profile-file');return;}
-  profile=result.profile;downloadCandidate=null;savedIdentity=profile.profileId;savedRevision=profile.revision;
+  audio.cancel();profile=result.profile;downloadCandidate=null;savedIdentity=profile.profileId;savedRevision=pending.upgraded?null:profile.revision;
   invalidateImport();confirmEnd=false;notice='loaded';error=null;render('profile-file');
  };
  const check=h('input',{id:'import-consent',type:'checkbox',checked:consent,onChange:e=>{consent=e.target.checked;document.querySelector('#accept-import').disabled=!consent;}});
@@ -75,7 +82,8 @@ function previewPanel(){
    h('dt',{},t('daily')),h('dd',{},t('minutes',{n:p.preferences.dailyMinutes})),
    h('dt',{},t('startBand')),h('dd',{},p.preferences.selfReportedStart??t('noBand')),
    h('dt',{},t('adventure')),h('dd',{},t(p.preferences.adventureVisible?'visible':'hidden')),
-   h('dt',{},t('existingSession')),h('dd',{},p.activeSession?t(p.activeSession.variant)+' · '+t(p.activeSession.status==='paused'?'sessionPaused':'sessionPrepared'):t('none'))),
+   h('dt',{},t('existingSession')),h('dd',{},p.activeSession?t(p.activeSession.variant)+' · '+t(p.activeSession.status==='paused'?'sessionPaused':'sessionPrepared')+' · '+t('answered',{n:p.activeSession.cursor}):t('none')),
+   h('dt',{},t('importedAssessments')),h('dd',{},p.placements.length),h('dt',{},t('importedEvidence')),h('dd',{},p.evidence.length)),pending.upgraded?h('p',{},t('upgradedFile')):null,
   h('p',{class:'conflict','role':'status'},t(pending.conflict)),h('label',{class:'checkbox-row',for:'import-consent'},check,h('span',{},t('confirmImport'))),
   h('div',{class:'actions'},button(t('accept'),apply,{id:'accept-import',class:'primary',disabled:!consent}),button(t('cancel'),()=>{invalidateImport();render('profile-file');},{class:'secondary'})));
 }
@@ -106,18 +114,31 @@ function settings(){
  ];
 }
 function placement(){
- const p=profile.activeSession;
+ const p=profile.activeSession,limit=profile.placements.length>=MAX_PLACEMENTS;
  return [h('p',{class:'page-intro'},t('placementIntro')),
-  ...(p?[card(t('alreadyPrepared'),link(t('resume'),'#session',{class:'button primary'}))]:
-  [h('div',{class:'two-columns'},['quick','detailed'].map(variant=>card(t(variant),h('span',{class:'status'},t(variant+'Range')),h('p',{},t(variant+'Desc')),button(t('prepare'),()=>{update(prepareSession(profile,variant));go('session');},{class:'primary','data-variant':variant}))))]),
-  h('div',{class:'state-panel'},h('h3',{},t('sessionUnavailable')),h('p',{},t('prepareHint')))];
+  h('p',{class:'small muted'},t('startHeuristic',{band:profile.preferences.selfReportedStart??'N3'}),' ',link(t('editPreferences'),'#settings')),
+  ...(p?[card(t('alreadyPrepared'),link(t('resume'),'#session',{class:'button primary'}))]:limit?[card(t('placementLimit'))]:
+  [h('label',{class:'checkbox-row',for:'include-open'},h('input',{id:'include-open',type:'checkbox',checked:includeOpen,onChange:e=>{includeOpen=e.target.checked;}}),h('span',{},t('includeOpen'))),
+  h('div',{class:'two-columns'},['quick','detailed'].map(variant=>card(t(variant),h('span',{class:'status'},t(variant+'Range')),h('p',{},t(variant+'Desc')),button(t('prepare'),()=>{update(prepareSession(profile,variant,{includeOpen}));go('session');},{class:'primary','data-variant':variant}))))]),
+  h('p',{class:'small muted'},t('prepareHint'))];
 }
 function session(){
+ const submit=(itemId,input)=>{
+  const result=submitPlacement(profile,itemId,input);
+  if(!result.ok){error=result.error;render('main-content');return;}
+  update(result.profile,'item-prompt');if(!result.profile.activeSession)go('progress');
+ };
  return [sessionHost({session:profile.activeSession,t,confirmEnd,
   onPause:()=>update(setSessionStatus(profile,'paused'),'toggle-session'),
   onResume:()=>update(setSessionStatus(profile,'prepared'),'toggle-session'),
-  onEnd:()=>{if(!confirmEnd){confirmEnd=true;render('confirm-end');return;}confirmEnd=false;update(cancelSession(profile));go('placement');},
-  onCancelEnd:()=>{confirmEnd=false;render('end-session');}})];
+  onEnd:()=>{if(!confirmEnd){audio.cancel();confirmEnd=true;render('confirm-end');return;}confirmEnd=false;update(cancelSession(profile));go('progress');},
+  onCancelEnd:()=>{confirmEnd=false;render('end-session');},
+  renderContent:s=>{
+   if(s.status==='paused')return h('div',{class:'state-panel'},h('p',{},t('pausedHint')),h('p',{},t('answered',{n:s.cursor})));
+   if(confirmEnd)return h('p',{class:'muted'},t('answered',{n:s.cursor}));
+   const item=currentItem(s);if(!item)return h('p',{},t('sessionUnavailable'));
+   return h('div',{class:'session-task'},h('p',{class:'small muted'},t('answered',{n:s.cursor})),exerciseView({session:s,item,t,uiLanguage:profile.preferences.uiLanguage,answerLanguage:profile.preferences.answerLanguage,onSubmit:submit,onSupport:(id,kind)=>{const next=markPlacementSupport(profile,id,kind);if(next!==profile)update(next,'item-prompt');},audio}));
+  }})];
 }
 const pageViews={home,learn,practice,immersion,adventure,progress,settings,placement,session};
 const pageTitles={home:'welcome',learn:'learningTitle',practice:'practice',immersion:'immersion',adventure:'adventure',progress:'progressTitle',settings:'settings',placement:'placementTitle',session:'sessionTitle'};
@@ -143,6 +164,6 @@ function render(focus){
  if(focus)document.getElementById(focus)?.focus();
 }
 skip.addEventListener('click',e=>{e.preventDefault();document.getElementById('main-content')?.focus();});
-window.addEventListener('hashchange',()=>{confirmEnd=false;error=null;notice=null;invalidateImport();render('main-content');window.scrollTo(0,0);});
+window.addEventListener('hashchange',()=>{audio.cancel();confirmEnd=false;error=null;notice=null;invalidateImport();render('main-content');window.scrollTo(0,0);});
 window.addEventListener('beforeunload',e=>{if(dirty()&&profile.revision>0){e.preventDefault();e.returnValue='';}});
 render();

@@ -16,7 +16,7 @@ test('independent file-only identities and empty evidence, no inherited SRS',()=
 test('preferences, session pause, language changes and exact-id file round trip',()=>{
  const start=fresh();
  let p=prepareSession(start,'detailed',{id:s,now:later});
- assert.equal(p.activeSession.cursor,0);assert.equal(p.activeSession.contentVersion,null);
+ assert.equal(p.activeSession.cursor,0);assert.equal(p.activeSession.contentVersion,'journey-placement-v1');
  const original=structuredClone(p.activeSession);
  p=setPreferences(p,{uiLanguage:'en',answerLanguage:'de',adventureVisible:false,selfReportedStart:'N3',dailyMinutes:10},later);
  assert.deepEqual(p.activeSession,original);assert.equal(p.evidence.length,0);
@@ -32,7 +32,7 @@ test('preferences, session pause, language changes and exact-id file round trip'
  assert.throws(()=>setPreferences(p,{legacyKey:'fake'},later),/Unsupported/);
 });
 test('malformed, oversize, legacy, malformed session and unsupported learning records rejected',()=>{
- const p=fresh();for(const bad of ['{','null','[]','{"vocabulary":[]}',JSON.stringify({...p,schemaVersion:2}),JSON.stringify({...p,profileId:'fake'}),JSON.stringify({...p,updatedAt:'2026-02-31T00:00:00.000Z'}),JSON.stringify({...p,evidence:[{eventId:'x'}]}),JSON.stringify({...p,preferences:{...p.preferences,uiLanguage:'ja'}}),JSON.stringify({...p,extra:'yes'})])assert.equal(parseProfile(bad).ok,false,bad);
+ const p=fresh();for(const bad of ['{','null','[]','{"vocabulary":[]}',JSON.stringify({...p,schemaVersion:3}),JSON.stringify({...p,profileId:'fake'}),JSON.stringify({...p,updatedAt:'2026-02-31T00:00:00.000Z'}),JSON.stringify({...p,evidence:[{eventId:'x'}]}),JSON.stringify({...p,preferences:{...p.preferences,uiLanguage:'ja'}}),JSON.stringify({...p,extra:'yes'})])assert.equal(parseProfile(bad).ok,false,bad);
  assert.equal(parseProfile('x'.repeat(MAX_FILE_BYTES+1)).error,'fileTooLarge');
  assert.equal(parseProfile('界'.repeat(Math.ceil(MAX_FILE_BYTES/3))).error,'fileTooLarge');
  const active=prepareSession(p,'quick',{id:s,now:later});

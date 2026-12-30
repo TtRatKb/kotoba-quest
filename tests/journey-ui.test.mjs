@@ -52,25 +52,29 @@ test('simulated DOM: navigation, locale, preparation, import refusal/consent, an
   assert.match(text(),/Dein neuer Lernweg/);assert.match(text(),/Noch nicht erhoben/);
   goto('placement');assert.match(text(),/Kurze Einstufung/);
   const start=root.find(n=>n.attrs['data-variant']==='detailed');start.handlers.click();handlers.hashchange();
-  assert.match(text(),/Placement-Session/);assert.match(text(),/Vorbereitet/);
+  assert.match(text(),/Placement-Session/);assert.match(text(),/Läuft/);
   const sessionId=root.find(n=>n.className==='mono').textContent;
+  const firstQuestion=id('item-prompt').textContent;assert.ok(root.find(n=>n.tag==='form'));
+  const answer=root.find(n=>n.attrs.name==='answer');answer.handlers.change();
+  const form=root.find(n=>n.tag==='form');form.handlers.submit({preventDefault(){}});assert.match(text(),/1 Aufgaben bearbeitet/);
+  assert.notEqual(id('item-prompt').textContent,firstQuestion);
   id('toggle-session').handlers.click();assert.match(text(),/Pausiert/);
   goto('settings');change('ui-language','en');assert.match(text(),/Settings/);assert.equal(document.documentElement.lang,'en');
   change('answer-language','en');change('adventure-visible',false);assert.equal(root.find(n=>n.attrs.href==='#adventure'),null);
   goto('adventure');assert.equal(location.hash,'#home');assert.match(text(),/Your new learning journey/);
   goto('session');assert.match(text(),/Paused/);assert.equal(root.find(n=>n.className==='mono').textContent,sessionId);
-  id('toggle-session').handlers.click();assert.match(text(),/Prepared/);
+  id('toggle-session').handlers.click();assert.match(text(),/In progress/);
   goto('settings');
   const load=async file=>id('profile-file').handlers.change({target:{files:[{size:file.length,text:async()=>file}]}});
-  await load('{"legacy":true}');assert.match(text(),/not a valid Journey R1 profile/);assert.equal(id('accept-import'),null);
+  await load('{"legacy":true}');assert.match(text(),/not a valid Journey profile/);assert.equal(id('accept-import'),null);
   let p=createProfile();p=prepareSession(p,'quick');const importedId=p.activeSession.sessionId;
   await load(exportProfile(p));assert.equal(id('accept-import').disabled,true);assert.match(text(),/Different profile ID/);
   id('import-consent').handlers.change({target:{checked:true}});assert.equal(id('accept-import').disabled,false);
   id('accept-import').handlers.click();assert.equal(document.documentElement.lang,'de');assert.match(text(),new RegExp(p.profileId));
   goto('session');assert.equal(root.find(n=>n.className==='mono').textContent,importedId);
   id('end-session').handlers.click();assert.ok(id('confirm-end'));id('cancel-end').handlers.click();assert.ok(id('end-session'));
-  id('end-session').handlers.click();id('confirm-end').handlers.click();handlers.hashchange();assert.match(text(),/Deinen Ausgangspunkt vorbereiten/);
-  assert.deepEqual(storageCalls,[]);
+  id('end-session').handlers.click();id('confirm-end').handlers.click();handlers.hashchange();assert.match(text(),/Dein Einstufungsergebnis/);
+  assert.match(text(),/Aufgaben und Modelle des letzten Tests/);assert.deepEqual(storageCalls,[]);
  }finally{
   for(const [key,descriptor] of Object.entries(saved)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
  }
