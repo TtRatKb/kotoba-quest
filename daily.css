@@ -55,3 +55,23 @@ ruby{ruby-position:over}rt{font-size:.52em;font-weight:500;line-height:1.2}.read
 @supports(height:1cqh){.session-content{container-type:size}.picture-card .visual-art{width:min(100%,clamp(44px,calc((100cqh - 168px)/2),140px))}.match-card{height:clamp(48px,calc((100cqh - 150px)/3),100px)}}
 
 @media(max-height:380px){.image-question>.pill{display:none}.image-question>.small{margin:2px 0;font-size:.7rem}.play-card .picture-heading h1{font-size:1.25rem;line-height:1.2;margin:2px 0}.picture-card{padding:3px;gap:1px}.picture-card .visual-art{width:min(100%,44px)}.picture-number{font-size:.65rem}.picture-grid{gap:6px;margin-top:4px}.session-top .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}}
+
+/* K2 dashboard – new home only; existing training dock / classic views stay intact. */
+.k2-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;background:linear-gradient(140deg,#553899,#7f57bf 60%,#b77aa8);color:#fff;border:0;padding:24px}
+.k2-hero h1{margin:2px 0 7px;font-size:clamp(1.7rem,6vw,2.4rem)}.k2-hero p{margin:0}.k2-date{font-size:.84rem;color:#f5eafa;font-weight:650}
+.k2-hanko{width:62px;height:62px;display:grid;place-items:center;align-self:center;border:1px solid #ffffff70;border-radius:20px;transform:rotate(7deg);color:#fff4fb;font-size:2rem;font-weight:800;background:#ffffff16}
+.k2-hero .k2-status{grid-column:1/-1;border-top:1px solid #ffffff40;padding-top:12px;font-size:.82rem;color:#fff4fb}
+.k2-plan h2,.k2-community h2{margin-bottom:12px}.k2-profiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.k2-profile{min-width:0;min-height:96px;text-align:left;background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px 8px;color:var(--ink);display:flex;flex-direction:column;gap:5px}
+.k2-profile strong{font-size:.95rem}.k2-profile span{font-size:.85rem;color:var(--violet-dark);font-weight:750}.k2-profile small{font-size:.7rem;line-height:1.3;color:var(--muted)}
+.k2-profile[aria-pressed=true]{border:2px solid var(--violet);background:#f2ecff;padding:9px 7px}.k2-profile:hover{border-color:var(--violet)}
+.k2-comeback{display:flex;align-items:flex-start;gap:10px;margin:14px 0 16px;padding:12px;background:#f8f6fc;border:1px solid var(--border);border-radius:14px;cursor:pointer}
+.k2-comeback input{width:20px;height:20px;accent-color:var(--violet);flex:none;margin:2px 0}.k2-comeback span{display:grid;gap:4px}.k2-comeback small{font-size:.78rem;color:var(--muted);line-height:1.4}
+.k2-queue{border-top:1px solid var(--border);padding-top:12px;margin-top:12px}.k2-queue summary{cursor:pointer;color:var(--violet-dark);font-weight:700;font-size:.85rem}
+.k2-due-list{max-height:280px;overflow:auto;list-style:none;padding:0;margin:10px 0}.k2-due-list li{padding:9px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}.k2-due-list small{display:block;color:var(--muted)}
+.k2-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.k2-link{padding:16px;border:1px solid var(--border);background:#fff;border-radius:16px;color:var(--ink);text-decoration:none;display:grid;gap:5px;min-width:0}.k2-link:hover{border-color:var(--violet)}.k2-link span{font-size:.78rem;color:var(--muted);line-height:1.4}
+.k2-community p{font-size:.88rem;color:var(--muted);margin:0 0 8px}.k2-community a{font-size:.86rem;font-weight:700}.k2-classic-heading{margin:8px 0 0;font-size:1.25rem}
+.k2-resume{display:grid;gap:8px}.k2-resume p{margin:0 0 5px;color:var(--muted);font-size:.88rem}
+@media(min-width:850px){body:not(.in-session) .shell{width:min(760px,100%)}.k2-profile{padding:14px;min-height:100px}.k2-profile[aria-pressed=true]{padding:13px}}
+@media(max-width:350px){.k2-plan{padding:14px}.k2-profile strong{font-size:.84rem}.k2-profile small{font-size:.65rem}.session-exit-row .button{padding:5px;font-size:.68rem}}
+.k2-classic{display:grid;gap:16px;min-width:0}
