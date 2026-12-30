@@ -1,9 +1,9 @@
 # Kotoba Quest Reimagined – Anforderungsregister
-Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K4-Vorschau, K4-Basis main 7156bc6 · P0-Sicherheitsfreigabe ausstehend
+Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K5-Vorschau, K5-Basis main 9e16cd4 · P0-Sicherheitsfreigabe ausstehend
 
-Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K4-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K5–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
+Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K5-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K6–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
 
-**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); K4 separat: [Build Camp](KOTOBA_QUEST_K4_RPG_PROGRESSION.md); keine Freigabe für K5+.
+**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); K4 separat: [Build Camp](KOTOBA_QUEST_K4_RPG_PROGRESSION.md); K5 separat: [Hero Life](KOTOBA_QUEST_K5_HERO_LIFE.md); keine Freigabe für K6+.
 
 ## KQ-K0-SAFE · P0
 **Anforderung:** Vollständige Datensicherung und Kanji-Forensik nach Migration Handoff §§3–8.
@@ -174,7 +174,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Quirk oder etablierte Ereignisse ungefragt ändern.
 
-**Implementierungsort:** K5 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** hero-life.html; hero-life-core.mjs; hero-life-view.mjs; daily-experience-view.mjs; content/hero/side-stories-v1.mjs; tests/hero-life.test.mjs. **Status:** TEILWEISE / echte gemeinsame Progression BLOCKIERT (P0). **Nachweis:** vorhandene zehn Kapitel und Social Memories aus cloud.html selektiv geprüft; eigenständige DynaRiot-Side-Story-Vorschau, getrennte Links zu Training/Fantasy-Dungeon und bisheriger Anwendung. Keine Quirk-Änderung, keine Umschreibung der bestehenden Kapitel oder freigeschalteter Beziehungen, keine Speicher-/Bridge-Änderung. Gemeinsames kanonisches Lernprofil, persistente Story-Verbindung und reale Bestandsprüfung nicht erfüllt/ungeprüft; neue Szenen nicht als kanonisch eingefügt.
 
 ## KQ-K5-SOCIAL · P1
 **Anforderung:** Private Chats, Gruppenchats, spontane Nachrichten, Dates, Unternehmungen, Freundschaften und Slow-Burn-Romance.
@@ -183,7 +183,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Lange Pflichtlesetexte, Love Meter, beliebige Charakterstimmen.
 
-**Implementierungsort:** K5 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** content/hero/side-stories-v1.mjs; hero-life-core.mjs; hero-life-view.mjs; hero-life.js; hero-life.css; tests/hero-life.test.mjs. **Status:** TEILWEISE. **Nachweis:** 12 kurze interaktive Szenen (3 Agency, 4 private, 1 Gruppe, 4 Unternehmungen inkl. optionaler Zeit zu zweit); alle Antwortzweige getestet, beobachtbare Memories, spätere Dialogvarianten auf Basis abgeschlossener Entscheidungen, Freundschaft mit Mina eigenständig, Absage/Gruppe/Solo ohne Beziehungspunkte oder erzwungene Romance. Character Bible vollständig gelesen, redaktionell beachtet; keine Love Meter, keine Pflichtlektüre. Japanisch, optionale Furigana/deutsche Übersetzung, getrennte freiwillige Modellvergleich-Übung ohne Story-Wertung, lokale japanische Geräte-TTS nur falls verfügbar (Mock getestet). Realer Browser-/Geräte-/Audio-Nachweis, muttersprachliche QA, weitere langfristige Beziehungsentwicklung und tatsächliche kanonische Einbindung/Bestand nicht verifiziert.
 
 ## KQ-K5-TIME · P1
 **Anforderung:** Tägliche Nachrichten, Story im eigenen Tempo.
@@ -192,7 +192,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Verpasste Hauptstory oder 200 Reviews als Pflicht für Chat.
 
-**Implementierungsort:** K5 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** hero-life-core.mjs; hero-life-view.mjs; hero-life.js; tests/hero-life.test.mjs. **Status:** TEILWEISE / persistente Anbindung BLOCKIERT (P0). **Nachweis:** drei rotierende Nachrichten und eine rotierende optionale Unternehmung pro lokalem Kalendertag; alle 12 Szenen ohne Verfall im Archiv/Plans verfügbar, Agency-Szenen jederzeit sichtbar, keine SRS-/Reviewzahl-/Energiebarriere. Pause/Fortsetzen und Entscheidungen innerhalb geöffneter Seite; erneutes Öffnen verändert getroffene Wahl nicht. Keine echte Hintergrundzustellung, keine dauerhafte Inbox/Story, keine kanonische Freischaltung durch gemischte Aktivitäten (nur Navigation); reale Zeitzonen-/Geräte-QA und Bestandsprüfung offen. Keine verpasste Hauptstory, keine Reviewpflicht.
 
 ## KQ-K6-AUDIO · P1
 **Anforderung:** Natürliche Stimmen, Listening, Shadowing, eigene Aufnahmen.

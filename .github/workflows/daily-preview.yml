@@ -24,6 +24,10 @@ on:
       - "dungeon-tactical*"
       - "dungeon-rpg*"
       - "dungeon-camp.html"
+      - "hero-life*"
+      - "content/hero/**"
+      - "tests/hero-life.test.mjs"
+      - "tests/browser/hero-life.cjs"
       - "tests/dungeon-rpg.test.mjs"
       - "tests/browser/dungeon-rpg.cjs"
       - "tests/dungeon-tactical.test.mjs"
@@ -90,6 +94,10 @@ on:
       - "dungeon-tactical*"
       - "dungeon-rpg*"
       - "dungeon-camp.html"
+      - "hero-life*"
+      - "content/hero/**"
+      - "tests/hero-life.test.mjs"
+      - "tests/browser/hero-life.cjs"
       - "tests/dungeon-rpg.test.mjs"
       - "tests/browser/dungeon-rpg.cjs"
       - "tests/dungeon-tactical.test.mjs"
@@ -152,6 +160,7 @@ jobs:
       - run: node --check daily-play.mjs && node --check daily-play-view.mjs && node --check daily-feedback.mjs
       - run: node --check dungeon-tactical.js && node --check dungeon-tactical-engine.mjs && node --check dungeon-tactical-language.mjs && node --check dungeon-tactical-view.mjs && node --check tests/browser/dungeon-tactical.cjs
       - run: node --check dungeon-rpg.js && node --check dungeon-rpg-profile.mjs && node --check dungeon-rpg-classic.mjs && node --check dungeon-rpg-effects.mjs && node --check dungeon-rpg-view.mjs && node --check tests/browser/dungeon-rpg.cjs
+      - run: node --check hero-life.js && node --check hero-life-core.mjs && node --check hero-life-view.mjs && node --check content/hero/side-stories-v1.mjs && node --check tests/browser/hero-life.cjs
       - run: node --test tests/*.test.mjs
       - run: node scripts/validate-daily-original-contexts.mjs
       - run: node scripts/audit-daily-streak-isolation.mjs
