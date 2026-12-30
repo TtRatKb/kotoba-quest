@@ -1,9 +1,9 @@
 # Kotoba Quest Reimagined – Anforderungsregister
-Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K3-Vorschau, K3-Basis main dac6f93 · P0-Sicherheitsfreigabe ausstehend
+Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K4-Vorschau, K4-Basis main 7156bc6 · P0-Sicherheitsfreigabe ausstehend
 
-Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K3-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K4–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
+Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K4-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K5–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
 
-**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); keine Freigabe für K4+.
+**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); K4 separat: [Build Camp](KOTOBA_QUEST_K4_RPG_PROGRESSION.md); keine Freigabe für K5+.
 
 ## KQ-K0-SAFE · P0
 **Anforderung:** Vollständige Datensicherung und Kanji-Forensik nach Migration Handoff §§3–8.
@@ -156,7 +156,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Drei getrennte Progressionssysteme oder kosmetische Skills ohne Effekt.
 
-**Implementierungsort:** K4 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** dungeon-camp.html; dungeon-rpg-profile.mjs; dungeon-rpg-effects.mjs; dungeon-rpg-classic.mjs; dungeon-rpg-view.mjs; dungeon-rpg.js; dungeon-rpg.css; dungeon-tactical-engine.mjs; tests/dungeon-rpg.test.mjs. **Status:** TEILWEISE / produktive Anbindung BLOCKIERT (P0). **Nachweis:** ein gemeinsames flüchtiges Camp-Profil für drei Trials, sechs tatsächlich unterschiedliche Builds (deterministische Siege aller sechs), Skill-Tree mit Voraussetzungen und Rückerstattung, Level/XP, zwei Equipment-Slots, sammelbare Karten und Deckbearbeitung mit Limits. Momentum-Gauntlets und weitere Effekte in realen Engineaktionen getestet, auch im ausdrücklich unabhängigen Classic-Direkttreffer-Trial. Originaler Classic-Engine-/Save-/Bridge-Code unverändert; echte Ausrüstungseffekte im produktiven Classic, persistentes gemeinsames Inventar/Level, Übernahme alter IDs, echte Geräte-QA und Spielspaß-/Balancebewertung nicht erfüllt bzw. ungeprüft. Kein separates persistentes Progressionssystem und keine rein kosmetischen Skills.
 
 ## KQ-K4-LOOT · P1
 **Anforderung:** Seltene Drops und Sammlungen.
@@ -165,7 +165,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Rare Loot nur im Tactical-Modus oder Doppelbuchung.
 
-**Implementierungsort:** K4 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** dungeon-rpg-profile.mjs; dungeon-rpg-effects.mjs; dungeon-rpg-view.mjs; tests/dungeon-rpg.test.mjs. **Status:** TEILWEISE / persistente Belohnungsbuchung BLOCKIERT (P0). **Nachweis:** identische XP-/Karten-Drops je besiegtem Gegner in allen drei Trials; 25% ungesammelte Rare-Chance nach Finalgegner und garantierter Drop spätestens nach vier Finalsiegen ohne Rare, solange Items fehlen. Vier seltene Items mit nachgewiesenen Effekten; keine Duplikat-Rares, idempotente Claim-ID je Trial/Encounter im flüchtigen Profil. Tests spielen echte Siege in allen drei Modi durch, prüfen Dropchance mittels injizierter Zufallswerte, Pity, Dedupe, keine Buchung vor Sieg, keine Verluste bei Niederlage. Kein Modus von Rare ausgeschlossen innerhalb der Vorschau; Zeit-/Aufwandsvergleich, fein austariertes Loot-Balancing, dauerhafte Deduplikation, echte Legacy-Classic-Drops, reale Bestände ungeprüft/nicht implementiert.
 
 ## KQ-K5-WORLD · P1
 **Anforderung:** Hero-Welt und Fantasy-Dungeons getrennt, aber verbunden.
