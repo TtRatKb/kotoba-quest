@@ -1,9 +1,9 @@
 # Kotoba Quest Reimagined – Anforderungsregister
-Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K5-Vorschau, K5-Basis main 9e16cd4 · P0-Sicherheitsfreigabe ausstehend
+Stand 30.12.2026 · K0-Audit (Entwurf PR #45) / unabhängige K1–K6-Vorschau, K6-Basis main cc887ad · P0-Sicherheitsfreigabe ausstehend
 
-Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K5-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K6–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
+Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Audit/Tests. Alle IDs bleiben stabil. Status initial OFFEN; nur mit Codepfad, Testnachweis und ggf. visueller QA auf ERFÜLLT setzen. TEILWEISE, BLOCKIERT, UNGEPRÜFT explizit dokumentieren. K0-Gesamtfreigabe BLOCKIERT; Nutzerentscheidung: vollständige Forensik zurückgestellt, ausschließlich unabhängige K1–K6-Arbeiten ohne Speicher-/SRS-Änderung. K0-Belege liegen im Draft-PR #45 (https://github.com/TtRatKb/kotoba-quest/pull/45); K7–K8 unverändert OFFEN. Keine Datenänderung. P0 ist Freigabesperre für betroffene Änderungen, nicht Auftrag zur Live-Reparatur. K3-LANG ist ein Assistentenvorschlag; Classic und Tactical sind verbindlich.
 
-**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); K4 separat: [Build Camp](KOTOBA_QUEST_K4_RPG_PROGRESSION.md); K5 separat: [Hero Life](KOTOBA_QUEST_K5_HERO_LIFE.md); keine Freigabe für K6+.
+**K1-Abgleich:** [K1-Konsolidierung](KOTOBA_QUEST_K1_CONSOLIDATION.md) dokumentiert Live-Stichprobe, 217/217 Tests, verbleibende Akzeptanzlücken und größere Auslieferungspakete. K1 bleibt teilweise bzw. blockiert; K2 separat: [Daily Experience](KOTOBA_QUEST_K2_DAILY_EXPERIENCE.md); K3 separat: [Combat Prototype](KOTOBA_QUEST_K3_COMBAT_PROTOTYPE.md); K4 separat: [Build Camp](KOTOBA_QUEST_K4_RPG_PROGRESSION.md); K5 separat: [Hero Life](KOTOBA_QUEST_K5_HERO_LIFE.md); K6 separat: [Conversation Studio](KOTOBA_QUEST_K6_CONVERSATION_STUDIO.md); keine Freigabe für K7+.
 
 ## KQ-K0-SAFE · P0
 **Anforderung:** Vollständige Datensicherung und Kanji-Forensik nach Migration Handoff §§3–8.
@@ -201,7 +201,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Mic ständig an/aus; falsche Erkennung als Wissensfehler; synthetische Stimme als authentisch ausgeben.
 
-**Implementierungsort:** K6 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** conversation-studio.html; conversation-studio.js; conversation-studio-core.mjs; conversation-studio-view.mjs; conversation-recorder.mjs; tests/conversation-studio.test.mjs. **Status:** TEILWEISE. **Nachweis:** sechs bestehende Dialoge/18 Turns, Listening/Shadowing mit optionalem Text/Übersetzung/Modell; Auswahl lokaler japanischer synthetischer Geräte-Stimmen und Tempo, keine authentischen Stimmen behauptet; explizite Mikrofonfreigabe, mehrere Takes auf demselben Stream, Aufnahmestopp beim Prompt-/Moduswechsel ohne Track-Neustart, Audio-Playback und optionaler lokaler Download/Löschung, kein sichtbarer Timer, manuelle Alternative. Controller-Tests für Berechtigungsverweigerung, ausstehende Berechtigung, Freigabe, Dispose und Speicherlimit. Keine ASR-Treffer-/Wissens-/Aussprachewertung; vorhandene Voice-Cards- und deutsche Erkennungs-Regressionsprüfungen unverändert grün, echte DE/JP-ASR, Sprachewechsel- und Geräteprüfung, authentische/lizenzierte Medien, reale Stimme/Aufnahme-Kompatibilität ausstehend. Kein automatischer Upload, keine persistente Audioablage.
 
 ## KQ-K6-CONV · P1
 **Anforderung:** Gesprochene Gespräche, Alltagssimulationen, Schreiben und Korrektur.
@@ -210,7 +210,7 @@ Nutzerentscheidungen sind verbindlich. Technische Details sind Entwürfe bis Aud
 
 **Nicht erfüllt:** Freie lokale KI behaupten; importierte KI-Bewertung setzt SRS automatisch.
 
-**Implementierungsort:** K6 gemäß Spec; konkreten Dateipfad nach K0 eintragen. **Status:** OFFEN. **Nachweis:** —.
+**Implementierungsort:** conversation-studio.html; conversation-studio.js; conversation-quest.mjs; conversation-studio-core.mjs; conversation-studio-view.mjs; tests/conversation-studio.test.mjs. **Status:** TEILWEISE. **Nachweis:** lokale vorgefertigte Alltagssituationen und getrennte freie ChatGPT-Text/Voice/Writing-Aufgaben; editierbare versionierte Quest mit ID, Situation, Charakter/Rolle, Zielniveau, Lernzielen, Ausdrücken/Feedback-Anweisung; Copy/JSON-Download nur nach expliziter Aktion, keine Draft-/Audioübertragung. JSON-Feedback mit Schema, exakter Quest-ID, qualitativen Beobachtungen inkl. Unsicherheit, Korrekturen/Vorschlägen; strikte Feld-/Größenprüfung, Originalquest registrierbar nach Reload, Vorschau, Zustimmung, Dedupe je Quest/Feedback-ID innerhalb Seite. Keine behauptete lokale freie KI oder automatische SRS-Stufen. Dauerhafte Dedupe/Importhistorie und echte externe ChatGPT-Roundtrip-/Geräte-/Inhalts-QA ungeprüft/nicht implementiert; persistente Lern-/Reward-Anbindung bleibt P0-blockiert.
 
 ## KQ-K7-MASTERY · P1
 **Anforderung:** Tatsächliche Sprachkompetenz und praktische Challenges sichtbar machen.

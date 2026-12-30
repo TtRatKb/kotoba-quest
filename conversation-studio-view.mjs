@@ -1,0 +1,30 @@
+import {getScene,promptFor,getDraft,escapeHTML as e} from './conversation-studio-core.mjs';
+const modes={listening:'Listen before reading. Explain what you understood in your own words.',shadowing:'Listen to the example, repeat or shadow it, then compare your own recording. Headphones help prevent recording the example.',conversation:'Reply in Japanese. This is a fixed dialogue; the next partner line follows the example, not AI interpretation.',writing:'Write a natural response before looking at an example. Other wording can be correct.'};
+export function renderPrompt(s,{voice=false}={}){
+ const p=promptFor(s);if(!p)return '';
+ const {scene,turn}=p;const target=s.mode==='shadowing'?'Model response':'Partner line';
+ return `<div class="cs-prompt-head"><div><p class="cs-eyebrow">${e(scene.role)} · Turn ${s.index+1} / ${scene.turns.length}</p><h3>${e(scene.title)}</h3></div><span class="cs-tag">${e(s.mode)}</span></div><p>${e(modes[s.mode])}</p>
+ <div class="cs-listen"><div class="cs-actions"><button type="button" data-action="play-line" ${voice?'':'disabled'}>Play ${target.toLowerCase()}</button><button type="button" class="cs-secondary" data-toggle="text" aria-expanded="${s.text}">${s.text?'Hide':'Show'} Japanese</button><button type="button" class="cs-secondary" data-toggle="meaning" aria-expanded="${s.meaning}">${s.meaning?'Hide':'Show'} German</button></div>
+ ${s.text?`<p class="cs-jp" lang="ja">${e(p.japanese)}</p>`:''}${s.meaning?`<p lang="de">${e(p.meaning)}</p>`:''}</div>
+ ${s.mode==='conversation'||s.mode==='writing'?`<p class="cs-task"><strong>Your task:</strong> ${e(turn.intent)}</p>`:''}
+ <label for="cs-draft">${s.mode==='listening'?'What did you understand? (optional)':s.mode==='shadowing'?'Notes about your own pronunciation or rhythm (optional)':'Your Japanese response (optional)'}</label>
+ <textarea id="cs-draft" rows="3" maxlength="4000" ${['conversation','writing'].includes(s.mode)?'lang="ja"':''}>${e(getDraft(s))}</textarea>
+ <button type="button" class="cs-secondary" data-toggle="model" aria-expanded="${s.model}">${s.model?'Hide comparison':s.mode==='listening'?'Compare meaning':'Compare with model'}</button>
+ ${s.model?`<div class="cs-model">${s.mode==='listening'?'<p lang="de">'+e(turn.partnerDE)+'</p><p lang="ja" class="cs-jp">'+e(turn.partner)+'</p>':`<p lang="ja" class="cs-jp">${e(turn.model)}</p><p lang="de">${e(turn.modelDE)}</p><p lang="de">${e(turn.note)}</p><button type="button" data-action="play-model" ${voice?'':'disabled'} class="cs-secondary">Play model response</button>`}<p class="cs-muted">Compare yourself. No automatic correctness or pronunciation score; other natural answers may fit.</p></div>`:''}
+ <div class="cs-step"><button type="button" class="cs-secondary" data-step="-1" ${s.index===0?'disabled':''}>← Previous</button><button type="button" data-step="1" ${s.index===scene.turns.length-1?'disabled':''}>Next turn →</button></div>
+ ${s.index===scene.turns.length-1?'<p class="cs-muted">Last turn. Repeat any prompt, select a new situation or end your practice whenever you want.</p>':''}`;
+}
+const ext=type=>type?.includes('mp4')?'m4a':type?.includes('ogg')?'ogg':type?.includes('wav')?'wav':'webm';
+export function renderMedia(m){
+ return `<h2>Your recording</h2><p>Microphone stays ready across prompt and mode changes. Record only when you choose; release it, open quest exchange or leave/hide the page to stop microphone access. One take in memory, up to 12 MiB; a new recording replaces the old one only on success.</p><p role="status" class="cs-status">${e(m.message)}</p>
+ ${!m.supported?'<p class="cs-muted">Recording APIs are unavailable. Use text practice or speak without recording.</p>':`<div class="cs-actions"><button type="button" data-action="enable-mic" ${m.enabled||m.pending||m.finishing?'disabled':''}>Enable microphone</button><button type="button" data-action="release-mic" class="cs-secondary" ${m.enabled||m.pending?'':'disabled'}>Release microphone</button><button type="button" data-action="record" ${!m.enabled||m.recording||m.finishing?'disabled':''}>Record take</button><button type="button" data-action="stop-record" ${m.recording?'':'disabled'} class="cs-secondary">Stop recording</button></div>`}
+ ${m.clip?`<div class="cs-take"><strong>${e(m.clip.label)}</strong><audio controls preload="metadata" src="${e(m.clip.url)}"></audio><div class="cs-actions"><a class="cs-button secondary" href="${e(m.clip.url)}" download="kotoba-practice-take.${ext(m.clip.type)}">Save take locally</a><button type="button" class="cs-secondary" data-action="delete-take">Delete take</button></div><p class="cs-muted">Listen to your own take and compare with the example. Saving is entirely optional.</p></div>`:''}`;
+}
+export function renderFeedback(f){
+ return `<article class="cs-feedback"><p><strong>Quest:</strong> ${e(f.questId)}</p><h3>Summary</h3><p>${e(f.summary)}</p><h3>Reported observations</h3><ul>${f.observations.map(o=>`<li><strong>${e(o.skill)} · ${e(o.status.replaceAll('_',' '))}</strong><p>${e(o.evidence)}</p></li>`).join('')}</ul><h3>Corrections</h3>${f.corrections.length?`<ul>${f.corrections.map(c=>`<li><p>${e(c.original)} → <strong>${e(c.revision)}</strong></p><p>${e(c.explanation)}</p></li>`).join('')}</ul>`:'<p>No corrections supplied.</p>'}<h3>Suggested practice</h3>${f.suggestions.length?`<ul>${f.suggestions.map(s=>`<li><strong>${e(s.focus)}</strong><p>${e(s.exercise)}</p></li>`).join('')}</ul>`:'<p>No suggestions supplied.</p>'}</article>`;
+}
+export function renderPreview(f){
+ if(!f)return '';
+ return `<section class="cs-model"><h3>Feedback preview · not accepted</h3>${renderFeedback(f)}<label class="cs-consent"><input type="checkbox" id="q-consent"> I want to retain these notes in this page’s temporary session.</label><div class="cs-actions"><button type="button" data-action="accept-feedback" disabled>Accept feedback</button><button type="button" class="cs-secondary" data-action="discard-feedback">Discard preview</button></div></section>`;
+}
+export function renderAccepted(list){return list.length?list.map(renderFeedback).join(''):'<p>No feedback accepted yet.</p>';}
