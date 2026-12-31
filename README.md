@@ -1,6 +1,8 @@
 # kotoba-quest
 Meine persönliche Vokabel-SRS-App
 
+**Neuer Haupt-Hub:** [Kotoba Quest Journey](https://ttratkb.github.io/kotoba-quest/journey.html) · unabhängiges Profil im Dateimodus (Speichern/Importieren erforderlich). [Bisherige Cloud-App](https://ttratkb.github.io/kotoba-quest/cloud.html) und [Core](https://ttratkb.github.io/kotoba-quest/index.html) bleiben erreichbar.
+
 
 ## V8 Synonym Persistence Repair
 - User-approved German translation synonyms are now persisted in `acceptedMeanings`, which is part of the compact Core progress delta and survives IndexedDB/Core rehydration.
