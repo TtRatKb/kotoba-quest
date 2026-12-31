@@ -41,3 +41,11 @@ button,.button{border:1px solid transparent;border-radius:8px;padding:9px 16px;f
 .goal-grid .state-panel{margin:0;min-width:0}
 .order-builder{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0}
 .order-builder button:disabled{opacity:.4}
+.daily-panel{background:linear-gradient(130deg,#e1f0e7 0%,var(--paper) 60%);gap:14px}
+.daily-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.daily-budget{min-width:105px}.daily-meter{height:8px;border-radius:20px;background:#d8e3da;overflow:hidden}.daily-meter span{display:block;height:100%;background:#437b62;border-radius:20px}
+.daily-details{display:grid;gap:10px}.daily-estimate{font-weight:700;font-size:1.15rem}
+.daily-blocks{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.daily-blocks li{display:flex;flex-direction:column;justify-content:space-between;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--paper);gap:4px;min-width:0}
+.daily-blocks strong{font-size:.9rem}.daily-panel #start-daily{justify-self:start}
+@media(max-width:480px){.daily-blocks{grid-template-columns:1fr 1fr}.daily-head{gap:8px}.daily-budget{min-width:100px}}

@@ -1,9 +1,10 @@
 /* Journey-only unit, subject, free-practice and due-review plans. No persistence side effects. */
 import {UNIT,UNIT_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_ITEMS as BASE_ITEMS,CURRICULUM_VERSION as BASE_VERSION,itemsFor as baseItemsFor} from '../content/curriculum.mjs';
 import {ALL_LEARNING_ITEMS as LEARNING_ITEMS,ALL_LEARNING_BY_ID as LEARNING_BY_ID,R4_CONTENT_VERSION as CURRICULUM_VERSION} from '../content/extension-r4.mjs';
+import {DAILY_RULE_VERSION,buildDailySequence,dailyItemMode} from './daily-sequence.mjs';
 import {validRecord,makeExerciseRecord,independent} from './placement.mjs';
 export {UNIT,UNIT_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_BY_ID,CURRICULUM_VERSION};
-export const KINDS=Object.freeze(['unit','subject','free','review','skill']);
+export const KINDS=Object.freeze(['unit','subject','free','review','skill','daily']);
 export const MAX_LEARNING_SESSIONS=40;
 const hour=3600000,day=24*hour,delay=[4*hour,day,3*day,7*day,14*day,30*day,60*day];
 export const REVIEW_RULE_VERSION='journey-review-v2';
@@ -41,6 +42,13 @@ function chooseCheckpoint(items,sessions,seed,filterSkill){
  return chosen;
 }
 export function planLearning({kind,target,variant,filterSkill,createdAt,sessionId,ruleVersion=REVIEW_RULE_VERSION},sessions,reviewRecords){
+ if(kind==='daily'){
+  if(ruleVersion!==DAILY_RULE_VERSION)return null;
+  const base={kind,target,variant,filterSkill,createdAt,sessionId};
+  const reviews=planLearning({...base,kind:'review',target:null,variant:'due',filterSkill:null,ruleVersion:REVIEW_RULE_VERSION},sessions,reviewRecords);
+  return buildDailySequence(base,sessions,reviews,LEARNING_ITEMS,LEARNING_BY_ID);
+ }
+ if(ruleVersion===DAILY_RULE_VERSION)return null;
  const classic=ruleVersion===BASE_RULE, catalogue=classic?BASE_ITEMS:LEARNING_ITEMS;
  const poolFor=classic?baseItemsFor:itemsFor;
  if(kind==='review'){
@@ -84,10 +92,11 @@ export function planLearning({kind,target,variant,filterSkill,createdAt,sessionI
  return interleave(kind==='free'?lesson:variant==='checkpoint'?checks:lesson).concat(kind==='free'||variant==='checkpoint'?[]:interleave(checks)).map(i=>i.id);
 }
 export function makeLearningSession(base,sessions,reviewRecords){
- const planIds=planLearning(base,sessions,reviewRecords);
+ const ruleVersion=base.kind==='daily'?DAILY_RULE_VERSION:REVIEW_RULE_VERSION;
+ const planIds=planLearning({...base,ruleVersion},sessions,reviewRecords);
  if(!planIds?.length)throw Error('No eligible learning tasks');
- const introDone=base.kind==='review'||base.kind==='free'||base.variant==='checkpoint';
- return {...base,status:'prepared',contentVersion:CURRICULUM_VERSION,ruleVersion:REVIEW_RULE_VERSION,planIds,cursor:0,records:[],priorItemIds:previousLearningIds(sessions),pending:{support:'none',heard:false},introDone,feedback:false,updatedAt:base.createdAt};
+ const introDone=base.kind==='review'||base.kind==='free'||base.variant==='checkpoint'||(base.kind==='daily'&&!planIds.some(id=>dailyItemMode(base,LEARNING_BY_ID[id])==='lesson'));
+ return {...base,status:'prepared',contentVersion:CURRICULUM_VERSION,ruleVersion,planIds,cursor:0,records:[],priorItemIds:previousLearningIds(sessions),pending:{support:'none',heard:false},introDone,feedback:false,updatedAt:base.createdAt};
 }
 export function currentLearningItem(s){
  return s&&KINDS.includes(s.kind)&&s.status==='prepared'&&s.introDone&&!s.feedback?LEARNING_BY_ID[s.planIds[s.cursor]]??null:null;
@@ -102,12 +111,12 @@ export function appendLearning(s,r,time){
 }
 export function validLearningSequence(s,sessions,reviewRecords){
  const keys=['sessionId','profileId','kind','target','variant','filterSkill','status','contentVersion','ruleVersion','planIds','cursor','records','priorItemIds','pending','introDone','feedback','createdAt','updatedAt'];
- if(!s||Object.keys(s).length!==keys.length||keys.some(k=>!Object.hasOwn(s,k))||!KINDS.includes(s.kind)||!((s.contentVersion===BASE_VERSION&&s.ruleVersion===BASE_RULE)||(s.contentVersion===CURRICULUM_VERSION&&s.ruleVersion===REVIEW_RULE_VERSION))||
+ if(!s||Object.keys(s).length!==keys.length||keys.some(k=>!Object.hasOwn(s,k))||!KINDS.includes(s.kind)||!((s.contentVersion===BASE_VERSION&&s.ruleVersion===BASE_RULE)||(s.contentVersion===CURRICULUM_VERSION&&[REVIEW_RULE_VERSION,DAILY_RULE_VERSION].includes(s.ruleVersion)))||
  !Array.isArray(s.records)||s.records.length>100||!Array.isArray(s.planIds)||s.cursor!==s.records.length||s.cursor>s.planIds.length||!Array.isArray(s.priorItemIds)||JSON.stringify(s.priorItemIds)!==JSON.stringify(previousLearningIds(sessions))||
  typeof s.introDone!=='boolean'||typeof s.feedback!=='boolean'||(!s.introDone&&s.cursor!==0))return false;
  const expected=planLearning(s,sessions,reviewRecords);
  if(!expected?.length||JSON.stringify(s.planIds)!==JSON.stringify(expected))return false;
- if((s.kind==='review'||s.kind==='free'||s.variant==='checkpoint')&&!s.introDone)return false;
+ if((s.kind==='review'||s.kind==='free'||s.variant==='checkpoint'||(s.kind==='daily'&&!s.planIds.some(id=>dailyItemMode(s,LEARNING_BY_ID[id])==='lesson')))&&!s.introDone)return false;
  let replay={...s,status:'prepared',cursor:0,records:[],introDone:true,feedback:false};
  for(let index=0;index<s.records.length;index++){
   const r=s.records[index],i=LEARNING_BY_ID[expected[index]];
@@ -125,12 +134,18 @@ export function validLearningSequence(s,sessions,reviewRecords){
 export function learningEvidence(s){
  return s.records.map(r=>{
   const i=LEARNING_BY_ID[r.itemId];
-  const mode=i.evidenceRule==='practice-only'?'free':s.kind==='review'?'review':s.kind==='free'?'free':i.phase==='checkpoint'?'checkpoint':'lesson';
+  const mode=s.kind==='daily'?dailyItemMode(s,i):i.evidenceRule==='practice-only'?'free':s.kind==='review'?'review':s.kind==='free'?'free':i.phase==='checkpoint'?'checkpoint':'lesson';
   return {eventId:s.sessionId+':'+r.itemId,profileId:s.profileId,sessionId:s.sessionId,itemId:r.itemId,objectiveId:i.objectiveId,objectiveIds:[i.objectiveId],skill:i.skill,subskill:i.subskill,band:i.band,direction:i.direction,mode,outcome:r.outcome,support:r.support,guessed:r.guessed,repeated:r.repeated,heard:r.heard,independent:['checkpoint','review'].includes(mode)&&independent(r)&&i.evidenceRule!=='practice-only',recordedAt:r.answeredAt,schemaVersion:3,contentVersion:s.contentVersion,rubricCount:r.rubricCount};
  });
 }
 // Initial enrollment from a real lesson/checkpoint attempt only. Existing records change only through due review commits.
 export function applyLearningSchedule(records,s){
+ if(s.kind==='daily'){
+  const subset=mode=>s.records.filter(r=>dailyItemMode(s,LEARNING_BY_ID[r.itemId])===mode);
+  // Only actual due-review answers and genuine lesson attempts reach the existing scheduler.
+  const reviewed=applyLearningSchedule(records,{...s,kind:'review',records:subset('review')});
+  return applyLearningSchedule(reviewed,{...s,kind:'subject',records:subset('lesson')});
+ }
  const map=new Map(records.map(r=>[r.key,r]));
  if(s.kind==='free')return records;
  if(s.kind==='review'){

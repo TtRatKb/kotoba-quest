@@ -26,7 +26,7 @@ export function catalogView(p,t,{onStart,recommendations=[],query='',onSearch}){
 }
 export function introView(p,s,t,onBegin){
  const l=lang(p),ids=s.kind==='unit'?UNIT.objectiveIds:[s.target];
- return h('section',{},h('h3',{id:'item-prompt',tabindex:'-1'},t('introTitle')),h('div',{class:'goal-grid'},ids.map(id=>{const o=OBJECTIVE_BY_ID[id];return h('article',{class:'state-panel'},h('h4',{},local(o.title,l)),h('p',{},local(o.explanation,l)),h('p',{lang:'ja',class:'jp-stimulus'},o.example),h('p',{},local(o.translation,p.preferences.answerLanguage)),h('p',{class:'small muted'},local(o.canDo,l)));})),button(t('beginTasks'),onBegin,{class:'primary',id:'begin-learning'}));
+ return h('section',{},h('h3',{id:'item-prompt',tabindex:'-1'},t(s.kind==='daily'?'dailyIntro':'introTitle')),h('div',{class:'goal-grid'},ids.map(id=>{const o=OBJECTIVE_BY_ID[id];return h('article',{class:'state-panel'},h('h4',{},local(o.title,l)),h('p',{},local(o.explanation,l)),h('p',{lang:'ja',class:'jp-stimulus'},o.example),h('p',{},local(o.translation,p.preferences.answerLanguage)),h('p',{class:'small muted'},local(o.canDo,l)));})),button(t('beginTasks'),onBegin,{class:'primary',id:'begin-learning'}));
 }
 function solution(i,l){return i.type==='choice'?local(i.options[i.correct],l):i.type==='order'?i.tokens.join(''):local(i.model,l)||acceptedFor(i,l).join(' / ');}
 function answer(r,p,t){const i=LEARNING_BY_ID[r.itemId];return h('div',{},h('p',{class:'status'},t(outcome[r.outcome])),h('p',{},local(i.prompt,r.language)),i.stimulus?h('p',{},local(i.stimulus,r.language)):null,i.audioText?h('p',{lang:'ja'},i.audioText):null,h('p',{},h('strong',{},t('solution'),': '),solution(i,r.language)),h('p',{class:'muted'},local(OBJECTIVE_BY_ID[i.objectiveId].explanation,lang(p))),r.support!=='none'?h('p',{class:'small'},t('assistedItem')):null);}
@@ -35,7 +35,7 @@ export function feedbackView(p,s,t,onNext,onVariant){
  return h('section',{class:'state-panel'},h('h3',{id:'item-prompt',tabindex:'-1'},t('feedbackTitle')),answer(r,p,t),
  i.explanation?h('p',{},local(i.explanation,lang(p))):null,
  i.type==='typed'?h('p',{class:'small'},t('acceptedVariants'),': ',acceptedFor(i,r.language).join(' / ')):null,
- i.type==='typed'&&r.outcome==='unmatched'&&s.ruleVersion==='journey-review-v2'&&onVariant?h('details',{},h('summary',{},t('personalVariant')),h('p',{class:'small muted'},t('personalVariantHint')),h('label',{for:'personal-variant'},t('personalVariant')),field,button(t('confirmVariant'),()=>onVariant(i.id,field.value,r.language),{class:'secondary',id:'confirm-variant'})):null,
+ i.type==='typed'&&r.outcome==='unmatched'&&['journey-review-v2','journey-daily-v1'].includes(s.ruleVersion)&&onVariant?h('details',{},h('summary',{},t('personalVariant')),h('p',{class:'small muted'},t('personalVariantHint')),h('label',{for:'personal-variant'},t('personalVariant')),field,button(t('confirmVariant'),()=>onVariant(i.id,field.value,r.language),{class:'secondary',id:'confirm-variant'})):null,
  button(t('nextTask'),onNext,{class:'primary',id:'learning-next'}));
 }
 export function reviewView(p,t,onStart){
