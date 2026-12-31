@@ -180,10 +180,22 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    }
    await heading('Your new learning journey');const dayDone=await downloadProfile();assert.equal(dayDone.activeSession,null);assert.equal(dayDone.learningSessions.at(-1).kind,'daily');
    assert(dayDone.evidence.some(e=>e.sessionId===daily.sessionId));await snapshot('daily-home');
+   // New N2 unit is accessible from the same Learn catalogue and completes with shared evidence.
+   await page.locator('.nav a[href="#learn"]').click();await heading('Your learning path');
+   await page.locator('[data-unit="journey-unit-decisions-v1"]').click();await heading('Learning session');
+   const n2=(await downloadProfile()).activeSession;assert.equal(n2.target,'journey-unit-decisions-v1');assert(n2.planIds.every(id=>LEARNING_BY_ID[id].band==='N2'));
+   await page.locator('#begin-learning').click();
+   for(const id of n2.planIds){
+    const item=LEARNING_BY_ID[id];await answerTask(item);
+    if(item.phase!=='checkpoint')await page.locator('#learning-next').click();
+   }
+   await heading('Competency profile');
+   const expanded=await downloadProfile();assert(expanded.evidence.some(e=>e.sessionId===n2.sessionId&&e.mode==='checkpoint'&&e.independent));
+   await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
    assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
    assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(storageEvents,[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
    await context.close();
   }
-  console.log('Journey R1–R5 cutover and browser smoke passed at 360px and 1280px');
+  console.log('Journey R1–R6 cutover and browser smoke passed at 360px and 1280px');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(err=>{console.error(err);process.exitCode=1;});

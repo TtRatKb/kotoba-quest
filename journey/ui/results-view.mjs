@@ -1,3 +1,4 @@
+import {UNITS,OBJECTIVE_BY_ID,unitProgress} from '../core/learning.mjs';
 import {h,link} from './dom.mjs';
 import {BY_ID,SKILLS,OPEN_SKILLS,placementSummary,recommendations,objectiveStates} from '../core/placement.mjs';
 const local=(x,lang)=>typeof x==='string'?x:x?.[lang]??x?.de??'';
@@ -7,7 +8,7 @@ export function skillCards(profile,t){
 }
 export function focusRecommendations(profile,t){
  const summary=placementSummary(profile.placements);
- const auto=recommendations(summary);
+ const auto=recommendations(summary).map(r=>!profile.placements.length&&profile.preferences.selfReportedStart?{...r,band:profile.preferences.selfReportedStart}:r);
  const manual=profile.preferences.focusSkill;
  if(manual){
   const found=summary.find(s=>s.skill===manual);
@@ -19,9 +20,12 @@ export function focusRecommendations(profile,t){
 export function recommendationView(profile,t){
  const recs=focusRecommendations(profile,t);
  const known=profile.placements.length>0;
+ const focus=recs[0],choices=focus?UNITS.filter(u=>u.objectiveIds.some(id=>{const o=OBJECTIVE_BY_ID[id];return (!focus.skill||o.skills.includes(focus.skill))&&(!focus.band||o.band===focus.band);})):UNITS;
+ const candidate=choices.find(u=>!unitProgress(profile.learningSessions,u.id).completed)??choices[0];
+
  return h('section',{class:'panel'},h('h2',{},t('recommended')),
   h('ul',{class:'recommend-list'},recs.map(r=>h('li',{},h('strong',{},t(r.skill),r.band?' · '+r.band:''),h('p',{class:'small muted'},t('reason'+r.reason[0].toUpperCase()+r.reason.slice(1)))))),
-  known?h('div',{class:'state-panel'},h('h3',{},t('unitNext')),h('p',{},t('unitNextHint')),recs[0]?.band&&['N5','N4'].includes(recs[0].band)?h('p',{},t('foundationHint')):null):null,
+  known?h('div',{class:'state-panel'},h('h3',{},t('unitNext')),candidate?h('p',{},local(candidate.title,profile.preferences.uiLanguage),' · ',candidate.band):h('p',{},t('coverageGap')),h('p',{class:'small muted'},t('unitNextHint'))):null,
   link(t('viewLearnPlan'),'#learn',{class:'button secondary'}));
 }
 const status=(b,t)=>!b.attempted?t('unobserved'):b.qualified?t('supportedBand'):b.gap?t('sampledGap'):t('notEnough');

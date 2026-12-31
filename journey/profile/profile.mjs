@@ -1,5 +1,5 @@
 /* Journey R2 independent, file-only profile. No browser storage/account APIs. */
-import {BANK_VERSION,RULE_VERSION,SKILLS,newPlacement,currentItem,makeRecord,validSequence,evidenceFor} from '../core/placement.mjs';
+import {supportedPlacementVersion,SKILLS,newPlacement,currentItem,makeRecord,validSequence,evidenceFor} from '../core/placement.mjs';
 import {evaluateItem,normalizeFor,acceptedFor} from '../core/evaluate.mjs';
 import {LEARNING_BY_ID,makeLearningSession,currentLearningItem,recordLearning,appendLearning,validLearningSequence,learningEvidence,applyLearningSchedule,MAX_LEARNING_SESSIONS} from '../core/learning.mjs';
 export const SCHEMA='kotoba-journey-profile';
@@ -60,7 +60,7 @@ function validLearning(p,s,earlier,schedule,finished){
 function validPlacement(p,s,prior,finished){
  if(!exact(s,['sessionId','profileId','kind','variant','status','cursor','contentVersion','ruleVersion','startBand','includeOpen','priorItemIds','records','pending','createdAt','updatedAt'])||
  !isId(s.sessionId)||s.sessionId===p.profileId||s.profileId!==p.profileId||s.kind!=='placement'||!VARIANTS.includes(s.variant)||
- !(finished?['completed','ended']:['prepared','paused']).includes(s.status)||s.contentVersion!==BANK_VERSION||s.ruleVersion!==RULE_VERSION||
+ !(finished?['completed','ended']:['prepared','paused']).includes(s.status)||!supportedPlacementVersion(s)||
  !START_BANDS.includes(s.startBand)||typeof s.includeOpen!=='boolean'||!Array.isArray(s.records)||s.records.length>150||s.cursor!==s.records.length||
  !Array.isArray(s.priorItemIds)||digest(s.priorItemIds)!==digest([...new Set(prior)].sort())||
  !iso(s.createdAt)||!iso(s.updatedAt)||s.createdAt<p.createdAt||s.updatedAt<s.createdAt||s.updatedAt>p.updatedAt)return false;
@@ -164,7 +164,7 @@ export function submitLearning(p,itemId,input,now=defaultTime()){
  const time=newer(now,p.updatedAt);
  // A personal synonym is an explicitly assisted practice match, never independent evidence.
  let scoringItem=item,scoringSession=s;
- if(['journey-review-v2','journey-daily-v1'].includes(s.ruleVersion)&&item.phase!=='checkpoint'&&item.type==='typed'&&input?.outcome===undefined&&evaluateItem(item,input.response,input.language??'de')==='unmatched'){
+ if(['journey-review-v2','journey-daily-v1','journey-review-v3','journey-daily-v2'].includes(s.ruleVersion)&&item.phase!=='checkpoint'&&item.type==='typed'&&input?.outcome===undefined&&evaluateItem(item,input.response,input.language??'de')==='unmatched'){
   const language=input.language??'de',alias=p.answerVariants.find(v=>v.itemId===item.id&&v.language===variantLanguage(item,language)&&normalizeFor(item,v.text)===normalizeFor(item,input.response));
   if(alias){scoringItem={...item,accepted:item.answerLocale==='target'?{...item.accepted,[language]:[...acceptedFor(item,language),alias.text]}:[...item.accepted,alias.text]};scoringSession={...s,pending:{...s.pending,support:s.pending.support==='transcript'?'transcript':'help'}};}
  }
