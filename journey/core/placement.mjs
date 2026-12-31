@@ -90,7 +90,7 @@ export function makeRecord(session,item,input,answeredAt=session.updatedAt){
 }
 export function makeExerciseRecord(session,item,{response,outcome,guessed=false,language='de',rubricCount=null}={},answeredAt=session.updatedAt){
  if(outcome!==undefined&&!['unknown','skipped','unavailable','selfReported'].includes(outcome))return null;
- const assessed=outcome??evaluateItem(item,response);
+ const assessed=outcome??evaluateItem(item,response,language);
  const record={itemId:item.id,outcome:assessed,support:session.pending.support,guessed,heard:session.pending.heard,language,rubricCount,repeated:session.priorItemIds.includes(item.id),answeredAt};
  return validRecord(session,item,record)?record:null;
 }
@@ -102,7 +102,7 @@ export function validRecord(session,item,r){
  if(item.audioText&&['matched','unmatched'].includes(r.outcome)&&!r.heard&&r.support!=='transcript')return false;
  if(r.outcome==='unavailable'&&r.heard)return false;
  if(r.guessed&&!['matched','unmatched'].includes(r.outcome))return false;
- if(item.type==='open')return ['selfReported','skipped','unknown'].includes(r.outcome)&&(r.outcome==='selfReported'?Number.isInteger(r.rubricCount)&&r.rubricCount>=0&&r.rubricCount<=item.rubric.length:r.rubricCount===null)&&!r.guessed;
+ if(item.type==='open')return (!item.audioText||r.outcome!=='selfReported'||r.heard||r.support==='transcript')&&(['selfReported','skipped','unknown'].includes(r.outcome)||(item.audioText&&r.outcome==='unavailable'))&&(r.outcome==='selfReported'?Number.isInteger(r.rubricCount)&&r.rubricCount>=0&&r.rubricCount<=item.rubric.length:r.rubricCount===null)&&!r.guessed;
  return r.outcome!=='selfReported'&&r.rubricCount===null;
 }
 // Replay deterministic selection for import validation, no accepted raw answer/transcript stored.

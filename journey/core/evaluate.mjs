@@ -5,7 +5,10 @@ export function normalizeJapanese(raw){
  const s=String(raw??'').normalize('NFKC').trim().replace(/\s+/gu,'').replace(/[。．.!！?？]+$/u,'');
  return foldKana(toHiragana(s,true));
 }
-export function evaluateItem(item,response){
+export const normalizeTarget=raw=>String(raw??'').normalize('NFKC').trim().toLocaleLowerCase().replace(/\s+/gu,' ').replace(/[.!?。]+$/u,'');
+export const acceptedFor=(item,language='de')=>item.answerLocale==='target'?item.accepted[language]??[]:item.accepted??[];
+export const normalizeFor=(item,raw)=>item.answerLocale==='target'?normalizeTarget(raw):normalizeJapanese(raw);
+export function evaluateItem(item,response,language='de'){
  if(item.type==='choice'){
   if(!Number.isInteger(response)||response<0||response>=item.options.length)return null;
   return response===item.correct?'matched':'unmatched';
@@ -17,7 +20,7 @@ export function evaluateItem(item,response){
  }
  if(item.type==='typed'){
   if(typeof response!=='string'||!response.trim()||response.length>300)return null;
-  return item.accepted.some(x=>normalizeJapanese(x)===normalizeJapanese(response))?'matched':'unmatched';
+  return acceptedFor(item,language).some(x=>normalizeFor(item,x)===normalizeFor(item,response))?'matched':'unmatched';
  }
  return null;
 }

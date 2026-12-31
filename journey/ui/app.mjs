@@ -1,4 +1,4 @@
-import {createProfile,setPreferences,prepareSession,setSessionStatus,cancelSession,submitPlacement,markPlacementSupport,startLearning,beginLearning,submitLearning,advanceLearning,markLearningSupport,MAX_PLACEMENTS,exportProfile,previewImport,acceptImport,MAX_FILE_BYTES,START_BANDS,DAILY_MINUTES} from '../profile/profile.mjs';
+import {createProfile,addAnswerVariant,removeAnswerVariant,setPreferences,prepareSession,setSessionStatus,cancelSession,submitPlacement,markPlacementSupport,startLearning,beginLearning,submitLearning,advanceLearning,markLearningSupport,MAX_PLACEMENTS,exportProfile,previewImport,acceptImport,MAX_FILE_BYTES,START_BANDS,DAILY_MINUTES} from '../profile/profile.mjs';
 import {t as translate} from './i18n.mjs';
 import {PRIMARY,routeFor} from './router.mjs';
 import {h,button,link} from './dom.mjs';
@@ -44,8 +44,8 @@ function save(){
  }catch{error='saveError';}
  render('save-profile');
 }
-function launchLearning(kind,target,variant){
- try{update(startLearning(profile,kind,target,variant));go('session');}catch{error='sessionUnavailable';render('main-content');}
+function launchLearning(kind,target,variant,filterSkill=null){
+ try{update(startLearning(profile,kind,target,variant,{filterSkill}));go('session');}catch{error='sessionUnavailable';render('main-content');}
 }
 function home(){
  const done=profile.placements.length>0,active=!!profile.activeSession,due=dueRecords(profile.reviewRecords,new Date().toISOString()).length;
@@ -89,6 +89,7 @@ function previewPanel(){
    h('dt',{},t('daily')),h('dd',{},t('minutes',{n:p.preferences.dailyMinutes})),
    h('dt',{},t('startBand')),h('dd',{},p.preferences.selfReportedStart??t('noBand')),
    h('dt',{},t('adventure')),h('dd',{},t(p.preferences.adventureVisible?'visible':'hidden')),
+   h('dt',{},t('personalVariants')),h('dd',{},String(p.answerVariants.length)),
    h('dt',{},t('existingSession')),h('dd',{},p.activeSession?t(p.activeSession.variant)+' · '+t(p.activeSession.status==='paused'?'sessionPaused':'sessionPrepared')+' · '+t('answered',{n:p.activeSession.cursor}):t('none')),
    h('dt',{},t('importedAssessments')),h('dd',{},p.placements.length),h('dt',{},t('importedEvidence')),h('dd',{},p.evidence.length),h('dt',{},t('importedLearning')),h('dd',{},p.learningSessions.length),h('dt',{},t('importedReviews')),h('dd',{},p.reviewRecords.length)),pending.upgraded?h('p',{},t('upgradedFile')):null,
   h('p',{class:'conflict','role':'status'},t(pending.conflict)),h('label',{class:'checkbox-row',for:'import-consent'},check,h('span',{},t('confirmImport'))),
@@ -115,6 +116,7 @@ function settings(){
    selectField('daily-minutes','daily','dailyMinutes',DAILY_MINUTES.map(n=>[n,t('minutes',{n})])),
    h('div',{},selectField('start-band','startBand','selfReportedStart',[[null,t('noBand')],...START_BANDS.map(b=>[b,b])]),h('p',{class:'small muted'},t('bandHint')))),
    h('label',{class:'checkbox-row',for:'adventure-visible'},h('input',{id:'adventure-visible',type:'checkbox',checked:profile.preferences.adventureVisible,onChange:e=>change('adventureVisible',e.target.checked,'adventure-visible')}),h('span',{},t('adventureVisible'))),h('p',{class:'small muted'},t('adventureHint'))),
+  card(t('personalVariants'),h('label',{class:'checkbox-row',for:'furigana'},h('input',{id:'furigana',type:'checkbox',checked:profile.preferences.furigana,onChange:e=>change('furigana',e.target.checked,'furigana')}),h('span',{},t('furiganaSetting'))),h('p',{class:'small muted'},t('personalVariantHint')),profile.answerVariants.map((v,index)=>h('div',{class:'actions'},h('span',{},v.text,' · ',v.itemId),button(t('removeVariant'),()=>update(removeAnswerVariant(profile,index)),{class:'secondary'})))),
   card(t('profileInfo'),profileMeta(profile),h('p',{class:'muted'},t('legacyHint'))),
   card(t('storage'),h('p',{},t('memory')),h('div',{class:'actions'},button(t('save'),save,{class:'primary'})),
    h('div',{class:'field file-field'},h('label',{for:'profile-file'},t('chooseFile')),h('input',{id:'profile-file',type:'file',accept:'.json,application/json',onChange:inspectFile}),h('p',{class:'small muted'},t('fileHint'))),previewPanel())
@@ -145,9 +147,9 @@ function session(){
    if(confirmEnd)return h('p',{class:'muted'},t('answered',{n:s.cursor}));
    const learning=s.kind!=='placement';
    if(learning&&!s.introDone)return introView(profile,s,t,()=>update(beginLearning(profile),'item-prompt'));
-   if(learning&&s.feedback)return feedbackView(profile,s,t,()=>{const p=advanceLearning(profile);update(p,'item-prompt');if(!p.activeSession)go('progress');});
+   if(learning&&s.feedback)return feedbackView(profile,s,t,()=>{const p=advanceLearning(profile);update(p,'item-prompt');if(!p.activeSession)go('progress');},(id,value,language)=>{const next=addAnswerVariant(profile,id,value,language,true);if(next!==profile){update(next,'item-prompt');notice='variantSaved';render('item-prompt');}else{error='invalidVariant';render('personal-variant');}});
    const item=learning?currentLearningItem(s):currentItem(s);if(!item)return h('p',{},t('sessionUnavailable'));
-   return h('div',{class:'session-task'},h('p',{class:'small muted'},t('answered',{n:s.cursor})),exerciseView({session:s,item,t,uiLanguage:profile.preferences.uiLanguage,answerLanguage:profile.preferences.answerLanguage,onSubmit:submit,diagnostic:!learning||item.phase==='checkpoint',onSupport:(id,kind)=>{const next=(learning?markLearningSupport:markPlacementSupport)(profile,id,kind);if(next!==profile)update(next,'item-prompt');},audio}));
+   return h('div',{class:'session-task'},h('p',{class:'small muted'},t('answered',{n:s.cursor})),exerciseView({session:s,item,t,uiLanguage:profile.preferences.uiLanguage,answerLanguage:profile.preferences.answerLanguage,onSubmit:submit,diagnostic:!learning||item.phase==='checkpoint',furigana:profile.preferences.furigana,onSupport:(id,kind)=>{const next=(learning?markLearningSupport:markPlacementSupport)(profile,id,kind);if(next!==profile)update(next,'item-prompt');},audio}));
   }})];
 }
 const pageViews={home,learn,practice,immersion,adventure,progress,settings,placement,session};
