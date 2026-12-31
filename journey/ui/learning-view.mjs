@@ -1,5 +1,5 @@
 import {h,button,link} from './dom.mjs';
-import {UNIT,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_BY_ID,learningStates,unitProgress,dueRecords,MAX_LEARNING_SESSIONS} from '../core/learning.mjs';
+import {UNIT,UNITS,UNIT_BY_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_BY_ID,learningStates,unitProgress,dueRecords,MAX_LEARNING_SESSIONS} from '../core/learning.mjs';
 import {acceptedFor} from '../core/evaluate.mjs';
 export const local=(v,lang)=>typeof v==='string'?v:v?.[lang]??v?.de??'';
 const panel=(title,...children)=>h('section',{class:'panel'},h('h2',{},title),...children);
@@ -12,20 +12,22 @@ function goalCard(p,t,o,onStart,states,free=false){
  actions(p,t,...(free?[button(t('freePractice'),()=>onStart('free',o.id,'practice'),{class:'secondary'})]:[button(t('subjectStart'),()=>onStart('subject',o.id,'full'),{class:'primary'}),button(t('checkpoint'),()=>onStart('subject',o.id,'checkpoint'),{class:'secondary'})])));
 }
 export function catalogView(p,t,{onStart,recommendations=[],query='',onSearch}){
- const l=lang(p),states=learningStates(p.evidence),progress=unitProgress(p.learningSessions);
+ const l=lang(p),states=learningStates(p.evidence);
  const filters=p.preferences;
  const focus=filters.focusSkill||filters.focusBand?{skill:filters.focusSkill,band:filters.focusBand}:recommendations[0];
  const recommended=focus?OBJECTIVES.filter(o=>(!focus.skill||o.skills.includes(focus.skill))&&(!focus.band||o.band===focus.band)):[];
+ const unitMatches=u=>focus&&u.objectiveIds.some(id=>{const o=OBJECTIVE_BY_ID[id];return (!focus.skill||o.skills.includes(focus.skill))&&(!focus.band||o.band===focus.band);});
+ const orderedUnits=[...UNITS].sort((a,b)=>Number(!!unitMatches(b))-Number(!!unitMatches(a))||Number(unitProgress(p.learningSessions,a.id).completed)-Number(unitProgress(p.learningSessions,b.id).completed));
  const assessSkills=[...new Set(Object.values(LEARNING_BY_ID).filter(i=>i.phase==='checkpoint').map(i=>i.skill))];
  const q=query.toLowerCase(),visible=OBJECTIVES.filter(o=>!q||[local(o.title,l),local(o.explanation,l),o.band,...o.skills.map(t)].join(' ').toLowerCase().includes(q));
  return [
- panel(t('themes'),h('h3',{},local(UNIT.title,l)),h('p',{},local(UNIT.description,l)),h('p',{class:'small muted'},t('unitCoverage')),h('p',{class:'status'},t(progress.completed?'unitComplete':'unitIncomplete')),actions(p,t,button(t('unitStart'),()=>onStart('unit',UNIT.id,'full'),{class:'primary',id:'start-unit'}),button(t('checkpoint'),()=>onStart('unit',UNIT.id,'checkpoint'),{class:'secondary'}))),
+ panel(t('themes'),h('p',{class:'small muted'},t('unitCoverage',{units:UNITS.length,goals:OBJECTIVES.length,tasks:Object.keys(LEARNING_BY_ID).length})),h('div',{class:'goal-grid'},orderedUnits.map(u=>h('article',{class:'state-panel'},h('div',{class:'exercise-meta'},h('span',{class:'status'},u.band),h('span',{class:'status'},t(unitProgress(p.learningSessions,u.id).completed?'unitComplete':'unitIncomplete'))),h('h3',{},local(u.title,l)),h('p',{},local(u.description,l)),actions(p,t,button(t('unitStart'),()=>onStart('unit',u.id,'full'),{class:'primary',id:u.id===UNIT.id?'start-unit':null,'data-unit':u.id}),button(t('checkpoint'),()=>onStart('unit',u.id,'checkpoint'),{class:'secondary'})))))),
  focus?panel(t('recommendCatalog'),recommended.length?recommended.map(o=>goalCard(p,t,o,onStart,states)):h('p',{},t('coverageGap'))):null,
  panel(t('skillAssessments'),h('p',{class:'small muted'},t('skillAssessmentHint')),actions(p,t,...assessSkills.map(skill=>button(t(skill),()=>onStart('skill',null,'checkpoint',skill),{class:'secondary','data-assessment':skill})))),
  panel(t('subjects'),h('form',{class:'actions',onSubmit:e=>{e.preventDefault();onSearch(document.getElementById('goal-search').value);}},h('label',{for:'goal-search'},t('search')),h('input',{id:'goal-search',type:'search',value:query}),h('button',{type:'submit',class:'secondary'},t('searchAction'))),h('div',{class:'goal-grid'},visible.map(o=>goalCard(p,t,o,onStart,states))),!visible.length?h('p',{},t('noResults')):null)];
 }
 export function introView(p,s,t,onBegin){
- const l=lang(p),ids=s.kind==='unit'?UNIT.objectiveIds:[s.target];
+ const l=lang(p),ids=s.kind==='unit'?UNIT_BY_ID[s.target].objectiveIds:[s.target];
  return h('section',{},h('h3',{id:'item-prompt',tabindex:'-1'},t(s.kind==='daily'?'dailyIntro':'introTitle')),h('div',{class:'goal-grid'},ids.map(id=>{const o=OBJECTIVE_BY_ID[id];return h('article',{class:'state-panel'},h('h4',{},local(o.title,l)),h('p',{},local(o.explanation,l)),h('p',{lang:'ja',class:'jp-stimulus'},o.example),h('p',{},local(o.translation,p.preferences.answerLanguage)),h('p',{class:'small muted'},local(o.canDo,l)));})),button(t('beginTasks'),onBegin,{class:'primary',id:'begin-learning'}));
 }
 function solution(i,l){return i.type==='choice'?local(i.options[i.correct],l):i.type==='order'?i.tokens.join(''):local(i.model,l)||acceptedFor(i,l).join(' / ');}
@@ -35,7 +37,7 @@ export function feedbackView(p,s,t,onNext,onVariant){
  return h('section',{class:'state-panel'},h('h3',{id:'item-prompt',tabindex:'-1'},t('feedbackTitle')),answer(r,p,t),
  i.explanation?h('p',{},local(i.explanation,lang(p))):null,
  i.type==='typed'?h('p',{class:'small'},t('acceptedVariants'),': ',acceptedFor(i,r.language).join(' / ')):null,
- i.type==='typed'&&r.outcome==='unmatched'&&['journey-review-v2','journey-daily-v1'].includes(s.ruleVersion)&&onVariant?h('details',{},h('summary',{},t('personalVariant')),h('p',{class:'small muted'},t('personalVariantHint')),h('label',{for:'personal-variant'},t('personalVariant')),field,button(t('confirmVariant'),()=>onVariant(i.id,field.value,r.language),{class:'secondary',id:'confirm-variant'})):null,
+ i.type==='typed'&&r.outcome==='unmatched'&&['journey-review-v2','journey-daily-v1','journey-review-v3','journey-daily-v2'].includes(s.ruleVersion)&&onVariant?h('details',{},h('summary',{},t('personalVariant')),h('p',{class:'small muted'},t('personalVariantHint')),h('label',{for:'personal-variant'},t('personalVariant')),field,button(t('confirmVariant'),()=>onVariant(i.id,field.value,r.language),{class:'secondary',id:'confirm-variant'})):null,
  button(t('nextTask'),onNext,{class:'primary',id:'learning-next'}));
 }
 export function reviewView(p,t,onStart){
@@ -45,8 +47,8 @@ export function reviewView(p,t,onStart){
 }
 export function immersionView(p,t,onStart){const states=learningStates(p.evidence);return panel(t('immersionTitle'),h('p',{},t('immersionPending')),OBJECTIVES.filter(o=>o.skills.some(s=>['reading','listening','speaking','writing'].includes(s))).map(o=>goalCard(p,t,o,onStart,states)));}
 export function learningProgressView(p,t){
- const states=learningStates(p.evidence),last=p.learningSessions.at(-1),progress=unitProgress(p.learningSessions);
- return panel(t('learningProgress'),h('p',{},t('learningProgressHint')),h('p',{},t(progress.completed?'unitComplete':'unitIncomplete'),progress.checkpointCompleted?' · '+t('checkpointDone'):''),h('p',{},t('dueCount',{n:dueRecords(p.reviewRecords,new Date().toISOString()).length})),
+ const states=learningStates(p.evidence),last=p.learningSessions.at(-1);
+ return panel(t('learningProgress'),h('p',{},t('learningProgressHint')),h('div',{class:'goal-grid'},UNITS.map(u=>{const progress=unitProgress(p.learningSessions,u.id);return h('article',{class:'state-panel'},h('h3',{},local(u.title,lang(p))),h('p',{class:'status'},t(progress.completed?'unitComplete':'unitIncomplete')),progress.checkpointCompleted?h('p',{class:'small'},t('checkpointDone')):null);})),h('p',{},t('dueCount',{n:dueRecords(p.reviewRecords,new Date().toISOString()).length})),
  h('div',{class:'goal-grid'},OBJECTIVES.map(o=>{const s=states[o.id],next=p.reviewRecords.filter(r=>r.objectiveId===o.id).sort((a,b)=>a.dueAt.localeCompare(b.dueAt))[0];return h('article',{class:'state-panel'},h('h3',{},local(o.title,lang(p))),h('p',{class:'status'},t('state'+s.state)),h('ul',{},s.facets.map(f=>h('li',{},t(direction[f.direction]??f.direction),': ',t('state'+f.state)))),s.selfReports?h('p',{},t('selfReports',{n:s.selfReports})):null,next?h('p',{class:'small'},t('nextReview'),': ',new Date(next.dueAt).toLocaleString(lang(p))):null);})),
  last?h('details',{},h('summary',{},t('lastLearning'),' · ',t(last.status==='completed'?'resultComplete':'resultPartial')),h('ol',{class:'answer-review-list'},last.records.map(r=>h('li',{},answer(r,p,t))))):null);
 }

@@ -1,0 +1,463 @@
+{
+  "schema": "kotoba-journey-profile",
+  "schemaVersion": 4,
+  "profileId": "10000000-0000-4000-8000-000000000001",
+  "revision": 18,
+  "createdAt": "2026-01-01T10:00:00.000Z",
+  "updatedAt": "2026-01-02T10:00:00.000Z",
+  "preferences": {
+    "uiLanguage": "de",
+    "answerLanguage": "de",
+    "adventureVisible": true,
+    "dailyMinutes": 20,
+    "selfReportedStart": null,
+    "focusSkill": null,
+    "focusBand": null,
+    "furigana": false
+  },
+  "answerVariants": [],
+  "evidence": [
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:jp-place-v1-vocabularyReception-n3-06",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "jp-place-v1-vocabularyReception-n3-06",
+      "objectiveId": "journey:vocabularyReception:n3:6",
+      "objectiveIds": [
+        "journey:vocabularyReception:n3:6"
+      ],
+      "skill": "vocabularyReception",
+      "subskill": "vocabularyReception",
+      "band": "N3",
+      "direction": "jp-understand",
+      "mode": "placement",
+      "outcome": "unknown",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 2,
+      "contentVersion": "journey-placement-v1"
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:jp-place-v1-vocabularyProduction-n3-01",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "jp-place-v1-vocabularyProduction-n3-01",
+      "objectiveId": "journey:vocabularyProduction:n3:1",
+      "objectiveIds": [
+        "journey:vocabularyProduction:n3:1"
+      ],
+      "skill": "vocabularyProduction",
+      "subskill": "vocabularyProduction",
+      "band": "N3",
+      "direction": "produce-jp",
+      "mode": "placement",
+      "outcome": "unknown",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 2,
+      "contentVersion": "journey-placement-v1"
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:jp-place-v1-kanji-n3-01",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "jp-place-v1-kanji-n3-01",
+      "objectiveId": "journey:kanji:n3:1",
+      "objectiveIds": [
+        "journey:kanji:n3:1"
+      ],
+      "skill": "kanji",
+      "subskill": "kanjiReading",
+      "band": "N3",
+      "direction": "read-jp",
+      "mode": "placement",
+      "outcome": "unknown",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 2,
+      "contentVersion": "journey-placement-v1"
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:jp-place-v1-grammar-n3-01",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "jp-place-v1-grammar-n3-01",
+      "objectiveId": "journey:grammar:n3:1",
+      "objectiveIds": [
+        "journey:grammar:n3:1"
+      ],
+      "skill": "grammar",
+      "subskill": "particle",
+      "band": "N3",
+      "direction": "jp-form",
+      "mode": "placement",
+      "outcome": "unknown",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 2,
+      "contentVersion": "journey-placement-v1"
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:jp-place-v1-reading-n3-06",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "jp-place-v1-reading-n3-06",
+      "objectiveId": "journey:reading:n3:6",
+      "objectiveIds": [
+        "journey:reading:n3:6"
+      ],
+      "skill": "reading",
+      "subskill": "reading",
+      "band": "N3",
+      "direction": "jp-understand",
+      "mode": "placement",
+      "outcome": "unknown",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 2,
+      "contentVersion": "journey-placement-v1"
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:jp-place-v1-listening-n3-06",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "jp-place-v1-listening-n3-06",
+      "objectiveId": "journey:listening:n3:6",
+      "objectiveIds": [
+        "journey:listening:n3:6"
+      ],
+      "skill": "listening",
+      "subskill": "listening",
+      "band": "N3",
+      "direction": "jp-understand",
+      "mode": "placement",
+      "outcome": "skipped",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 2,
+      "contentVersion": "journey-placement-v1"
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000003:books-v1:read-review:jp-understand:lesson:0",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000003",
+      "itemId": "books-v1:read-review:jp-understand:lesson:0",
+      "objectiveId": "journey:books:read-review",
+      "objectiveIds": [
+        "journey:books:read-review"
+      ],
+      "skill": "reading",
+      "subskill": "reading",
+      "band": "N3",
+      "direction": "jp-understand",
+      "mode": "free",
+      "outcome": "matched",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 3,
+      "contentVersion": "journey-books-v2",
+      "rubricCount": null
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000003:books-v1:character:jp-understand:lesson:0",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000003",
+      "itemId": "books-v1:character:jp-understand:lesson:0",
+      "objectiveId": "journey:books:character",
+      "objectiveIds": [
+        "journey:books:character"
+      ],
+      "skill": "vocabularyReception",
+      "subskill": "vocabularyReception",
+      "band": "N3",
+      "direction": "jp-understand",
+      "mode": "free",
+      "outcome": "matched",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 3,
+      "contentVersion": "journey-books-v2",
+      "rubricCount": null
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000003:books-v1:recommendation:produce-jp:lesson:0",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000003",
+      "itemId": "books-v1:recommendation:produce-jp:lesson:0",
+      "objectiveId": "journey:books:recommendation",
+      "objectiveIds": [
+        "journey:books:recommendation"
+      ],
+      "skill": "speaking",
+      "subskill": "speaking",
+      "band": "N3",
+      "direction": "produce-jp",
+      "mode": "free",
+      "outcome": "selfReported",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 3,
+      "contentVersion": "journey-books-v2",
+      "rubricCount": 1
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000003:books-v1:character:produce-jp:lesson:0",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000003",
+      "itemId": "books-v1:character:produce-jp:lesson:0",
+      "objectiveId": "journey:books:character",
+      "objectiveIds": [
+        "journey:books:character"
+      ],
+      "skill": "vocabularyProduction",
+      "subskill": "vocabularyProduction",
+      "band": "N3",
+      "direction": "produce-jp",
+      "mode": "free",
+      "outcome": "matched",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 3,
+      "contentVersion": "journey-books-v2",
+      "rubricCount": null
+    }
+  ],
+  "reviewRecords": [],
+  "placements": [
+    {
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "kind": "placement",
+      "variant": "quick",
+      "status": "ended",
+      "createdAt": "2026-01-01T10:00:00.000Z",
+      "cursor": 6,
+      "contentVersion": "journey-placement-v1",
+      "ruleVersion": "adaptive-editorial-v1",
+      "startBand": "N3",
+      "includeOpen": false,
+      "priorItemIds": [],
+      "records": [
+        {
+          "itemId": "jp-place-v1-vocabularyReception-n3-06",
+          "outcome": "unknown",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "jp-place-v1-vocabularyProduction-n3-01",
+          "outcome": "unknown",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "jp-place-v1-kanji-n3-01",
+          "outcome": "unknown",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "jp-place-v1-grammar-n3-01",
+          "outcome": "unknown",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "jp-place-v1-reading-n3-06",
+          "outcome": "unknown",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "jp-place-v1-listening-n3-06",
+          "outcome": "skipped",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        }
+      ],
+      "pending": {
+        "support": "none",
+        "heard": false
+      },
+      "updatedAt": "2026-01-01T10:00:00.000Z"
+    }
+  ],
+  "learningSessions": [
+    {
+      "sessionId": "10000000-0000-4000-8000-000000000003",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "kind": "daily",
+      "target": null,
+      "variant": "daily-minimum-5-text",
+      "filterSkill": null,
+      "createdAt": "2026-01-01T10:00:00.000Z",
+      "status": "completed",
+      "contentVersion": "journey-books-v2",
+      "ruleVersion": "journey-daily-v1",
+      "planIds": [
+        "books-v1:read-review:jp-understand:lesson:0",
+        "books-v1:character:jp-understand:lesson:0",
+        "books-v1:recommendation:produce-jp:lesson:0",
+        "books-v1:character:produce-jp:lesson:0"
+      ],
+      "cursor": 4,
+      "records": [
+        {
+          "itemId": "books-v1:read-review:jp-understand:lesson:0",
+          "outcome": "matched",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "books-v1:character:jp-understand:lesson:0",
+          "outcome": "matched",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "books-v1:recommendation:produce-jp:lesson:0",
+          "outcome": "selfReported",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": 1,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "books-v1:character:produce-jp:lesson:0",
+          "outcome": "matched",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        }
+      ],
+      "priorItemIds": [],
+      "pending": {
+        "support": "none",
+        "heard": false
+      },
+      "introDone": true,
+      "feedback": false,
+      "updatedAt": "2026-01-01T10:00:00.000Z"
+    }
+  ],
+  "activeSession": {
+    "sessionId": "10000000-0000-4000-8000-000000000004",
+    "profileId": "10000000-0000-4000-8000-000000000001",
+    "kind": "daily",
+    "target": null,
+    "variant": "daily-minimum-5-text",
+    "filterSkill": null,
+    "createdAt": "2026-01-02T10:00:00.000Z",
+    "status": "paused",
+    "contentVersion": "journey-books-v2",
+    "ruleVersion": "journey-daily-v1",
+    "planIds": [
+      "books-v1:read-review:jp-understand:lesson:0",
+      "books-v1:character:jp-understand:lesson:0",
+      "books-v1:recommendation:produce-jp:lesson:0",
+      "books-v1:character:produce-jp:lesson:0"
+    ],
+    "cursor": 0,
+    "records": [],
+    "priorItemIds": [
+      "books-v1:character:jp-understand:lesson:0",
+      "books-v1:character:produce-jp:lesson:0",
+      "books-v1:read-review:jp-understand:lesson:0",
+      "books-v1:recommendation:produce-jp:lesson:0"
+    ],
+    "pending": {
+      "support": "none",
+      "heard": false
+    },
+    "introDone": true,
+    "feedback": false,
+    "updatedAt": "2026-01-02T10:00:00.000Z"
+  }
+}

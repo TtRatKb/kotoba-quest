@@ -1,6 +1,6 @@
 /* Derived daily guidance, never persisted as a second progress ledger. */
 import {OBJECTIVES,LEARNING_BY_ID,learningStates,dueRecords,planLearning,MAX_LEARNING_SESSIONS} from './learning.mjs';
-import {DAILY_RULE_VERSION,dailyBlocks,dailyItemMode,taskSeconds} from './daily-sequence.mjs';
+import {CURRENT_DAILY_RULE_VERSION,dailyBlocks,dailyItemMode,taskSeconds} from './daily-sequence.mjs';
 const dateKey=stamp=>{const d=new Date(stamp);return [d.getFullYear(),d.getMonth(),d.getDate()].join('-');};
 const real=r=>!['skipped','unavailable'].includes(r.outcome);
 export function dailyProgress(profile,now){
@@ -39,7 +39,7 @@ export function dailyDraft(profile,{now,sessionId,audioAvailable=false,minimum=f
  const target=minimum?null:candidates[0]?.id??null;
  const chosen=candidates[0];
  const targetSkill=target&&focus.skill&&items.some(i=>i.objectiveId===target&&i.phase==='lesson'&&i.skill===focus.skill&&(audioAvailable||!i.audioText))?focus.skill:null;
- const base={kind:'daily',target,variant:'daily-'+mode+'-'+minutes+'-'+(audioAvailable?'audio':'text'),filterSkill:targetSkill,createdAt:now,sessionId,ruleVersion:DAILY_RULE_VERSION};
+ const base={kind:'daily',target,variant:'daily-'+mode+'-'+minutes+'-'+(audioAvailable?'audio':'text'),filterSkill:targetSkill,createdAt:now,sessionId,ruleVersion:CURRENT_DAILY_RULE_VERSION};
  let planIds=planLearning(base,profile.learningSessions,profile.reviewRecords);
  if(!planIds?.length&&target){base.target=null;base.filterSkill=null;planIds=planLearning(base,profile.learningSessions,profile.reviewRecords);}
  if(!planIds?.length)return {...common,session:null,blocks:null};

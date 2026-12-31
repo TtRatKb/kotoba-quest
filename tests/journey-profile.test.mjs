@@ -16,7 +16,7 @@ test('independent file-only identities and empty evidence, no inherited SRS',()=
 test('preferences, session pause, language changes and exact-id file round trip',()=>{
  const start=fresh();
  let p=prepareSession(start,'detailed',{id:s,now:later});
- assert.equal(p.activeSession.cursor,0);assert.equal(p.activeSession.contentVersion,'journey-placement-v1');
+ assert.equal(p.activeSession.cursor,0);assert.equal(p.activeSession.contentVersion,'journey-placement-v2');
  const original=structuredClone(p.activeSession);
  p=setPreferences(p,{uiLanguage:'en',answerLanguage:'de',adventureVisible:false,selfReportedStart:'N3',dailyMinutes:10},later);
  assert.deepEqual(p.activeSession,original);assert.equal(p.evidence.length,0);

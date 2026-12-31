@@ -1,9 +1,13 @@
-import {BANK_VERSION,BANDS,SKILLS,OPEN_SKILLS,ITEMS,BY_ID} from '../content/placement-bank.mjs';
+import {BANK_VERSION as BASE_BANK_VERSION,BANDS,SKILLS,OPEN_SKILLS,ITEMS as BASE_ITEMS} from '../content/placement-bank.mjs';
+import {R6_BANK_VERSION as BANK_VERSION,ALL_PLACEMENT_ITEMS as ITEMS,ALL_PLACEMENT_BY_ID as BY_ID} from '../content/placement-r6.mjs';
 import {evaluateItem} from './evaluate.mjs';
 export {BANK_VERSION,BANDS,SKILLS,OPEN_SKILLS,BY_ID};
-export const RULE_VERSION='adaptive-editorial-v1';
+const BASE_RULE_VERSION='adaptive-editorial-v1';
+export const RULE_VERSION='adaptive-editorial-v2';
+export const supportedPlacementVersion=s=>(s.contentVersion===BASE_BANK_VERSION&&s.ruleVersion===BASE_RULE_VERSION)||(s.contentVersion===BANK_VERSION&&s.ruleVersion===RULE_VERSION);
 export const LIMITS=Object.freeze({quick:{min:5,max:6},detailed:{min:14,max:18}});
-const bySkill=Object.fromEntries([...SKILLS,...OPEN_SKILLS].map(s=>[s,ITEMS.filter(i=>i.skill===s)]));
+const grouped=items=>Object.fromEntries([...SKILLS,...OPEN_SKILLS].map(s=>[s,items.filter(i=>i.skill===s)]));
+const bySkill=grouped(ITEMS),baseBySkill=grouped(BASE_ITEMS);
 const index=b=>BANDS.indexOf(b);
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const order=(items,seed)=>[...items].sort((a,b)=>hash(seed+'|'+a.id)-hash(seed+'|'+b.id)||a.id.localeCompare(b.id));
@@ -57,10 +61,11 @@ function targetBands(session,skill){
 export function currentItem(session){
  if(!session||session.status==='paused')return null;
  const used=new Set(session.records.map(r=>r.itemId)),prior=new Set(session.priorItemIds);
+ const catalogue=session.contentVersion===BASE_BANK_VERSION?baseBySkill:bySkill;
  // Round-robin strands, stopping each independently once evidence/budget allows.
  const candidates=SKILLS.filter(s=>needsMore(session,s)).sort((a,b)=>recordsFor(session.records,a).length-recordsFor(session.records,b).length||SKILLS.indexOf(a)-SKILLS.indexOf(b));
  for(const skill of candidates){
-  const pool=bySkill[skill].filter(i=>!used.has(i.id));if(!pool.length)continue;
+  const pool=catalogue[skill].filter(i=>!used.has(i.id));if(!pool.length)continue;
   const ranked=targetBands(session,skill);
   // Try novel items in target band before allowing repeated exposure from previous placements.
   for(const allowRepeat of [false,true])for(const band of ranked){
@@ -73,7 +78,7 @@ export function currentItem(session){
   if(recordsFor(session.records,skill).length)continue;
   const relevant=skill==='speaking'?'vocabularyProduction':'grammar',summary=summarizeSkill(session.records,relevant);
   const preferred=summary.supported??session.startBand;
-  const pool=bySkill[skill];
+  const pool=catalogue[skill];
   return pool.find(i=>i.band===preferred&&!prior.has(i.id))??pool.find(i=>!prior.has(i.id))??pool.find(i=>i.band===preferred);
  }
  return null;
@@ -126,7 +131,7 @@ export function recommendations(summary){
 export function evidenceFor(placement){
  return placement.records.map(r=>{
   const item=BY_ID[r.itemId];
-  return {eventId:placement.sessionId+':'+r.itemId,profileId:placement.profileId,sessionId:placement.sessionId,itemId:r.itemId,objectiveId:item.objectiveId,objectiveIds:[item.objectiveId],skill:item.skill,subskill:item.subskill,band:item.band,direction:item.direction,mode:'placement',outcome:r.outcome,support:r.support,guessed:r.guessed,repeated:r.repeated,heard:r.heard,independent:independent(r),recordedAt:r.answeredAt,schemaVersion:2,contentVersion:BANK_VERSION};
+  return {eventId:placement.sessionId+':'+r.itemId,profileId:placement.profileId,sessionId:placement.sessionId,itemId:r.itemId,objectiveId:item.objectiveId,objectiveIds:[item.objectiveId],skill:item.skill,subskill:item.subskill,band:item.band,direction:item.direction,mode:'placement',outcome:r.outcome,support:r.support,guessed:r.guessed,repeated:r.repeated,heard:r.heard,independent:independent(r),recordedAt:r.answeredAt,schemaVersion:2,contentVersion:placement.contentVersion};
  });
 }
 

@@ -1,5 +1,6 @@
 /* Journey Daily v1: frozen selection rules, replayed from the existing session history. */
 export const DAILY_RULE_VERSION='journey-daily-v1';
+export const CURRENT_DAILY_RULE_VERSION='journey-daily-v2';
 export function dailyVariant(variant){
  const m=/^daily-(normal|minimum|comeback)-([1-9]|[1-3][0-9]|4[0-5])-(audio|text)$/.exec(variant);
  if(!m||(m[1]==='minimum'&&Number(m[2])>5))return null;
@@ -41,9 +42,11 @@ export function buildDailySequence(s,sessions,reviewIds,catalogue,byId){
   if(config.mode==='minimum'&&reviewObjectives.size>=2)break;
   if(add(i,reviewCap))reviewObjectives.add(i.objectiveId);
  }
+ const preferredBand=s.ruleVersion===CURRENT_DAILY_RULE_VERSION?(catalogue.find(i=>i.objectiveId===s.target)?.band??byId[sessions.flatMap(x=>x.records).filter(r=>!['skipped','unavailable'].includes(r.outcome)).at(-1)?.itemId]?.band):null;
+ const sameBand=(a,b)=>preferredBand?Number(b.band===preferredBand)-Number(a.band===preferredBand):0;
  const order=(a,b)=>config.mode==='minimum'?
-  Number(!prior.has(a.id))-Number(!prior.has(b.id))||(prior.get(a.id)??0)-(prior.get(b.id)??0)||a.id.localeCompare(b.id):
-  (prior.get(a.id)??0)-(prior.get(b.id)??0)||a.id.localeCompare(b.id);
+  Number(!prior.has(a.id))-Number(!prior.has(b.id))||sameBand(a,b)||(prior.get(a.id)??0)-(prior.get(b.id)??0)||a.id.localeCompare(b.id):
+  sameBand(a,b)||(prior.get(a.id)??0)-(prior.get(b.id)??0)||a.id.localeCompare(b.id);
  const pool=catalogue.filter(i=>i.phase==='lesson'&&available(i)&&!reviewObjectives.has(i.objectiveId));
  const lessons=pool.filter(i=>i.objectiveId===s.target&&i.evidenceRule!=='practice-only').sort((a,b)=>Number(b.skill===s.filterSkill)-Number(a.skill===s.filterSkill)||order(a,b));
  let lessonIntro=false;
