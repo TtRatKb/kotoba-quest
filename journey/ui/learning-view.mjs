@@ -37,7 +37,7 @@ export function feedbackView(p,s,t,onNext,onVariant){
  return h('section',{class:'state-panel'},h('h3',{id:'item-prompt',tabindex:'-1'},t('feedbackTitle')),answer(r,p,t),
  i.explanation?h('p',{},local(i.explanation,lang(p))):null,
  i.type==='typed'?h('p',{class:'small'},t('acceptedVariants'),': ',acceptedFor(i,r.language).join(' / ')):null,
- i.type==='typed'&&r.outcome==='unmatched'&&['journey-review-v2','journey-daily-v1','journey-review-v3','journey-daily-v2'].includes(s.ruleVersion)&&onVariant?h('details',{},h('summary',{},t('personalVariant')),h('p',{class:'small muted'},t('personalVariantHint')),h('label',{for:'personal-variant'},t('personalVariant')),field,button(t('confirmVariant'),()=>onVariant(i.id,field.value,r.language),{class:'secondary',id:'confirm-variant'})):null,
+ i.type==='typed'&&r.outcome==='unmatched'&&['journey-review-v2','journey-daily-v1','journey-review-v3','journey-daily-v2','journey-review-v4','journey-daily-v3'].includes(s.ruleVersion)&&onVariant?h('details',{},h('summary',{},t('personalVariant')),h('p',{class:'small muted'},t('personalVariantHint')),h('label',{for:'personal-variant'},t('personalVariant')),field,button(t('confirmVariant'),()=>onVariant(i.id,field.value,r.language),{class:'secondary',id:'confirm-variant'})):null,
  button(t('nextTask'),onNext,{class:'primary',id:'learning-next'}));
 }
 export function reviewView(p,t,onStart){

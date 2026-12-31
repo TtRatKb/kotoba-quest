@@ -19,7 +19,7 @@ function finish(p,time=now,fn=answer){
  return p;
 }
 test('one shared versioned catalogue, original tasks and order evaluation',()=>{
- assert.equal(OBJECTIVES.length,50);assert.equal(UNIT.objectiveIds.length,11);assert.equal(LEARNING_ITEMS.length,82);
+ assert.equal(OBJECTIVES.length,76);assert.equal(UNIT.objectiveIds.length,11);assert.equal(LEARNING_ITEMS.length,82);
  assert.equal(new Set(LEARNING_ITEMS.map(i=>i.id)).size,LEARNING_ITEMS.length);
  assert.ok(LEARNING_ITEMS.every(i=>i.source.origin==='original-journey-editorial'&&OBJECTIVES.some(o=>o.id===i.objectiveId)));
  const order=LEARNING_ITEMS.find(i=>i.type==='order');

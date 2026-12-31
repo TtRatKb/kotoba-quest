@@ -164,7 +164,7 @@ export function submitLearning(p,itemId,input,now=defaultTime()){
  const time=newer(now,p.updatedAt);
  // A personal synonym is an explicitly assisted practice match, never independent evidence.
  let scoringItem=item,scoringSession=s;
- if(['journey-review-v2','journey-daily-v1','journey-review-v3','journey-daily-v2'].includes(s.ruleVersion)&&item.phase!=='checkpoint'&&item.type==='typed'&&input?.outcome===undefined&&evaluateItem(item,input.response,input.language??'de')==='unmatched'){
+ if(['journey-review-v2','journey-daily-v1','journey-review-v3','journey-daily-v2','journey-review-v4','journey-daily-v3'].includes(s.ruleVersion)&&item.phase!=='checkpoint'&&item.type==='typed'&&input?.outcome===undefined&&evaluateItem(item,input.response,input.language??'de')==='unmatched'){
   const language=input.language??'de',alias=p.answerVariants.find(v=>v.itemId===item.id&&v.language===variantLanguage(item,language)&&normalizeFor(item,v.text)===normalizeFor(item,input.response));
   if(alias){scoringItem={...item,accepted:item.answerLocale==='target'?{...item.accepted,[language]:[...acceptedFor(item,language),alias.text]}:[...item.accepted,alias.text]};scoringSession={...s,pending:{...s.pending,support:s.pending.support==='transcript'?'transcript':'help'}};}
  }
