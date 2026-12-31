@@ -1,0 +1,13 @@
+# Journey R7 – Adventure and existing features
+
+## Acceptance and boundaries
+- **J-GAME-01:** optional Expedition map in Home and Adventure. Eight freely accessible districts correspond one-to-one to existing units; quests, checkpoints, field language missions and due reviews launch the regular session host and use identical objective IDs, evidence and SRS. No gates, energy, new ledger, XP, inventory, loot or reward writes. Exploration counts actual attempts, independent evidence counts at least one independently matched answer, and mastery is the existing derived state. Reopening or hiding the map cannot award anything. Skips, unavailable results and free practice cannot award exploration credit.
+- **J-IMM-01:** field missions reuse existing contextual reading/listening/production tasks and feedback. Optional post-answer shadowing plays the Japanese speaking model using local TTS; text-only fallback, no speech scoring or profile changes.
+- **J-SAFE-01/02:** no profile schema, persistence, placement, schedule, legacy JS, Firebase, storage, bridge or game-save changes. Existing file-only mode and limits remain. No production data was accessed.
+- **J-QA-01:** exact normal plan comparisons for all districts, evidence/skip/free-practice checks, due review, toggle/paused session and file round-trip regression. Browser acceptance covers both 360px and 1280px, actual field mission and model audio fallback, hidden route and reactivation, synthetic legacy storage unchanged.
+
+## Existing K3–K8
+K3 combat and K4 build/loot remain separate, accessible in Dungeon; no battle engine, deck or reward authority imported into Journey. K5 Hero Life and Story remain accessible, with original character canon, selections and progress untouched; no new canonical dialogue or plot. K6 Conversation Studio is explicitly accessible, with its recording/voice capabilities unchanged; Journey uses original scripted contexts and local audio only. K7 mastery retains its separate reports; Journey evidence is not merged with previous reports. K8/legacy and Life-RPG bridge authority remain subject to K0 and a separate approved data-safe integration plan. The map is functional without any legacy module or connection.
+
+## Outstanding manual acceptance
+File-only profiles require explicit save/load. Real device Japanese TTS, OS IME, installed PWA behavior, end-user play experience and actual legacy account/backup safety are not certified by synthetic/browser CI. No native independent curriculum validation or comprehensive JLPT coverage. Further integrated combat, canonical story progression and persistent shared rewards are intentionally NOT implemented without the safety gate.

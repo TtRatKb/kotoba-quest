@@ -147,7 +147,7 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
      await page.getByText('Personal variant saved.',{exact:true}).waitFor();
     }else await answerTask(item);
     if(item.phase==='checkpoint'){checkpoint=true;assert.equal(await page.locator('#learning-next').count(),0);}
-    else{await page.locator('#learning-next').waitFor();await page.locator('#learning-next').click();}
+    else{await page.locator('#learning-next').waitFor();if(item.type==='open'&&item.skill==='speaking'){await page.locator('#shadow-model').click();assert.match(await page.locator('#shadow-status').innerText(),/No local Japanese voice available/);}await page.locator('#learning-next').click();}
    }
    assert(typed&&ordered&&open&&listening&&checkpoint);
    await heading('Competency profile');await page.getByText('Unit completed',{exact:false}).first().waitFor();
@@ -191,11 +191,35 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    }
    await heading('Competency profile');
    const expanded=await downloadProfile();assert(expanded.evidence.some(e=>e.sessionId===n2.sessionId&&e.mode==='checkpoint'&&e.independent));
+   // Optional Adventure is a live projection of the learning data, not a second ledger.
+   await settings();await heading('Settings');await page.locator('#adventure-visible').check();
+   await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
+   await page.locator('#open-adventure').click();await heading('Adventure');
+   assert.equal(await page.locator('[data-district]').count(),8);
+   const district=page.locator('[data-district="journey-unit-education-v1"]');
+   assert(Number(await district.locator('progress').getAttribute('value'))>0);
+   await snapshot('adventure-map');
+   await district.locator('[data-adventure-field]').click();await heading('Learning session');
+   const mission=(await downloadProfile()).activeSession;assert.equal(mission.kind,'subject');
+   assert(mission.planIds.every(id=>LEARNING_BY_ID[id].objectiveId===mission.target));
+   await page.locator('#toggle-session').click();
+   await settings();await heading('Settings');await page.locator('#adventure-visible').uncheck();
+   const hidden=await downloadProfile();assert.equal(hidden.activeSession.sessionId,mission.sessionId);assert.deepEqual(hidden.evidence,expanded.evidence);assert.deepEqual(hidden.reviewRecords,expanded.reviewRecords);
+   await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');assert.equal(await page.locator('#open-adventure').count(),0);
+   await page.locator('a[href="#session"]').first().click();await heading('Learning session');
+   await page.locator('#toggle-session').click();await page.locator('#begin-learning').click();
+   for(const id of mission.planIds){const item=LEARNING_BY_ID[id];await answerTask(item);if(item.phase!=='checkpoint')await page.locator('#learning-next').click();}
+   await heading('Competency profile');
+   const afterMission=await downloadProfile();
+   await settings();await heading('Settings');await page.locator('#adventure-visible').check();
+   await page.locator('.nav a[href="#adventure"]').click();await heading('Adventure');
+   const restoredAdventure=await downloadProfile();
+   assert.deepEqual(restoredAdventure.evidence,afterMission.evidence);assert.deepEqual(restoredAdventure.reviewRecords,afterMission.reviewRecords);
    await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
    assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
    assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(storageEvents,[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
    await context.close();
   }
-  console.log('Journey R1–R6-B cutover and browser smoke passed at 360px and 1280px');
+  console.log('Journey R1–R7 cutover and browser smoke passed at 360px and 1280px');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -49,3 +49,24 @@ button,.button{border:1px solid transparent;border-radius:8px;padding:9px 16px;f
 .daily-blocks li{display:flex;flex-direction:column;justify-content:space-between;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--paper);gap:4px;min-width:0}
 .daily-blocks strong{font-size:.9rem}.daily-panel #start-daily{justify-self:start}
 @media(max-width:480px){.daily-blocks{grid-template-columns:1fr 1fr}.daily-head{gap:8px}.daily-budget{min-width:100px}}
+/* Adventure: the optional thematic map shares the Journey visual language. */
+.adventure-teaser{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.expedition-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);background:linear-gradient(130deg,#dcebe0,#f6f1df);gap:20px}
+.expedition-intro,.expedition-next{display:grid;align-content:start;gap:12px;min-width:0}
+.expedition-next{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:17px}
+.adventure-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.adventure-metric{display:flex;flex-direction:column;background:#ffffffa8;padding:12px;border-radius:10px;overflow-wrap:anywhere;gap:3px}
+.adventure-metric strong{font-size:clamp(1.05rem,2.4vw,1.65rem);color:var(--accent-dark);line-height:1.2}
+.adventure-metric span{font-size:.77rem;color:var(--muted)}
+.expedition-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}
+.expedition-district{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper);display:flex;flex-direction:column;min-width:0}
+.expedition-district.recommended{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.district-scene{min-height:77px;display:grid;place-items:center;background:linear-gradient(150deg,#c8ded4,#e8ebd9 65%,#f2dfbd);font-size:2rem}
+.expedition-district:nth-child(3n+2) .district-scene{background:linear-gradient(150deg,#d5e0ee,#e2e8de 65%,#f1e4ce)}
+.expedition-district:nth-child(3n) .district-scene{background:linear-gradient(150deg,#e5ddd0,#eee8df 65%,#d1e4d7)}
+.district-body{padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.adventure-meter{display:grid;gap:5px}.adventure-meter progress{width:100%;height:10px;accent-color:var(--accent)}
+.field-mission{display:grid;gap:2px;border-top:1px solid var(--line);padding-top:10px;min-width:0;overflow-wrap:anywhere}
+.field-mission strong{font-size:.9rem}.district-actions{display:grid;gap:7px;margin-top:auto}
+@media(max-width:780px){.expedition-hero{grid-template-columns:1fr}}
+@media(max-width:400px){.adventure-metric{padding:8px}.adventure-metric span{font-size:.7rem}}

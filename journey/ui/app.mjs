@@ -12,6 +12,7 @@ import {currentLearningItem} from '../core/learning.mjs';
 import {catalogView,introView,feedbackView,reviewView,immersionView,learningProgressView} from './learning-view.mjs';
 import {dailyDraft} from '../core/daily.mjs';
 import {dailyPlanView} from './daily-view.mjs';
+import {adventureTeaser,adventureView} from './adventure-view.mjs';
 const root=document.querySelector('#journey-app');
 const skip=document.querySelector('#skip-link');
 const audio=createLocalAudio();
@@ -58,7 +59,8 @@ function home(){
  return [
   dailyPlanView(profile,t,draft,{minimum:minimumDay,onMode:value=>{minimumDay=value;render(value?'daily-minimum':'daily-normal');},onBudget:value=>change('dailyMinutes',value,'home-minutes'),onStart:start}),
   !done?card(t('newStart'),h('p',{},t('homeIntro')),link(t('readiness'),'#placement',{class:'button secondary'})):null,
-  card(t('skills'),h('p',{class:'muted'},t(done?'resultIntro':'unknownHint')),skillList(),link(t('progressTitle'),'#progress',{class:'button secondary'})),done?recommendationView(profile,t):null
+  card(t('skills'),h('p',{class:'muted'},t(done?'resultIntro':'unknownHint')),skillList(),link(t('progressTitle'),'#progress',{class:'button secondary'})),done?recommendationView(profile,t):null,
+  adventureTeaser(profile,t,new Date().toISOString())
  ];
 }
 function learn(){return [h('p',{class:'page-intro'},t('learningIntro')),
@@ -66,7 +68,7 @@ function learn(){return [h('p',{class:'page-intro'},t('learningIntro')),
  ...catalogView(profile,t,{onStart:launchLearning,recommendations:focusRecommendations(profile,t),query,onSearch:q=>{query=q;render('goal-search');}})];}
 function practice(){return [...reviewView(profile,t,launchLearning),externalLinks([['dailyLab','./daily.html'],['lab','./language-lab.html']])];}
 function immersion(){return [immersionView(profile,t,launchLearning),externalLinks([['conversation','./conversation-studio.html'],['lab','./language-lab.html']])];}
-function adventure(){return [card(t('adventureTitle'),h('p',{},t('adventurePending')),link(t('editPreferences'),'#settings',{class:'button secondary'})),externalLinks([['dungeon','./dungeon-modes.html'],['hero','./hero-life.html']])];}
+function adventure(){return [...adventureView(profile,t,{now:new Date().toISOString(),onStart:launchLearning,recommendations:focusRecommendations(profile,t)}),externalLinks([['dungeon','./dungeon-modes.html'],['hero','./hero-life.html'],['conversation','./conversation-studio.html'],['legacy','./cloud.html']])];}
 function progress(){const result=resultsView(profile,t);return [learningProgressView(profile,t),...(result?[result,recommendationView(profile,t)]:[h('div',{class:'two-columns'},card(t('jlpt'),h('p',{},t('jlptUnknown'))),card(t('canDo'),h('p',{},t('canDoUnknown')))),card(t('skills'),h('p',{class:'muted'},t('unknownHint')),skillList()),link(t('readiness'),'#placement',{class:'button secondary'})]),externalLinks([['mastery','./japanese-mastery.html']])];}
 function selectField(id,label,key,values){
  const select=h('select',{id,onChange:e=>change(key,key==='dailyMinutes'?Number(e.target.value):e.target.value||null,id)},values.map(([value,name])=>h('option',{value:value??'',selected:profile.preferences[key]===value},name)));
@@ -151,7 +153,7 @@ function session(){
    if(confirmEnd)return h('p',{class:'muted'},t('answered',{n:s.cursor}));
    const learning=s.kind!=='placement';
    if(learning&&!s.introDone)return introView(profile,s,t,()=>update(beginLearning(profile),'item-prompt'));
-   if(learning&&s.feedback)return feedbackView(profile,s,t,()=>{const destination=s.kind==='daily'?'home':'progress';const p=advanceLearning(profile);update(p,'item-prompt');if(!p.activeSession)go(destination);},(id,value,language)=>{const next=addAnswerVariant(profile,id,value,language,true);if(next!==profile){update(next,'item-prompt');notice='variantSaved';render('item-prompt');}else{error='invalidVariant';render('personal-variant');}});
+   if(learning&&s.feedback)return feedbackView(profile,s,t,()=>{const destination=s.kind==='daily'?'home':'progress';const p=advanceLearning(profile);update(p,'item-prompt');if(!p.activeSession)go(destination);},(id,value,language)=>{const next=addAnswerVariant(profile,id,value,language,true);if(next!==profile){update(next,'item-prompt');notice='variantSaved';render('item-prompt');}else{error='invalidVariant';render('personal-variant');}},audio);
    const item=learning?currentLearningItem(s):currentItem(s);if(!item)return h('p',{},t('sessionUnavailable'));
    return h('div',{class:'session-task'},h('p',{class:'small muted'},t('answered',{n:s.cursor})),exerciseView({session:s,item,t,uiLanguage:profile.preferences.uiLanguage,answerLanguage:profile.preferences.answerLanguage,onSubmit:submit,diagnostic:!learning||item.phase==='checkpoint',furigana:profile.preferences.furigana,onSupport:(id,kind)=>{const next=(learning?markLearningSupport:markPlacementSupport)(profile,id,kind);if(next!==profile)update(next,'item-prompt');},audio}));
   }})];
