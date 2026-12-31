@@ -128,7 +128,7 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
     }else if(item.type==='typed'){
      typed=true;const field=page.locator('#typed-answer');await field.focus();
      // Synthetic IME event sequence inside Chromium; actual OS IME remains manual QA.
-     await field.dispatchEvent('compositionstart');await field.fill(item.accepted[0]);
+     await field.dispatchEvent('compositionstart');await field.fill((item.answerLocale==='target'?item.accepted.en:item.accepted)[0]);
      assert(await page.locator('#submit-answer').isDisabled());await field.dispatchEvent('compositionend');
      await page.locator('#submit-answer').click();
     }else if(item.type==='order'){
@@ -140,13 +140,18 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    };
    for(const id of unitPlan){
     const item=LEARNING_BY_ID[id];assert(item);
-    await answerTask(item);
+    if(item.id==='books-v2:experience-conjugation'){
+     await page.locator('#typed-answer').fill('別の答え');await page.locator('#submit-answer').click();
+     await page.locator('details').filter({has:page.locator('#personal-variant')}).locator('summary').click();
+     await page.locator('#personal-variant').fill('別の答え');await page.locator('#confirm-variant').click();
+     await page.getByText('Personal variant saved.',{exact:true}).waitFor();
+    }else await answerTask(item);
     if(item.phase==='checkpoint'){checkpoint=true;assert.equal(await page.locator('#learning-next').count(),0);}
     else{await page.locator('#learning-next').waitFor();await page.locator('#learning-next').click();}
    }
    assert(typed&&ordered&&open&&listening&&checkpoint);
    await heading('Competency profile');await page.getByText('Unit completed',{exact:false}).first().waitFor();
-   const completed=await downloadProfile();assert.equal(completed.activeSession,null);assert(completed.reviewRecords.length>0);assert(completed.evidence.some(e=>e.mode==='checkpoint'&&e.independent));
+   const completed=await downloadProfile();assert.equal(completed.activeSession,null);assert(completed.reviewRecords.length>0);assert.equal(completed.answerVariants.length,1);assert(completed.evidence.some(e=>e.mode==='checkpoint'&&e.independent));
    await snapshot('progress');await page.locator('.nav a[href="#practice"]').click();await heading('Practice');
    await page.clock.fastForward(5*60*60*1000);await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
    await page.locator('a[href="#practice"].primary').click();await heading('Practice');
@@ -155,11 +160,16 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    for(const id of reviewPlan){await answerTask(LEARNING_BY_ID[id]);await page.locator('#learning-next').click();}
    await heading('Competency profile');
    const reviewed=await downloadProfile();assert(reviewed.reviewRecords.some(r=>r.attempts>0));assert(reviewed.evidence.some(e=>e.mode==='review'&&e.outcome==='matched'));
+   await page.locator('.nav a[href="#learn"]').click();await heading('Your learning path');
+   await page.locator('[data-assessment="grammar"]').click();await heading('Learning session');
+   const skillPlan=(await downloadProfile()).activeSession.planIds;
+   for(const id of skillPlan){assert.equal(LEARNING_BY_ID[id].skill,'grammar');await answerTask(LEARNING_BY_ID[id]);}
+   await heading('Competency profile');
    await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
    assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
    assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(storageEvents,[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
    await context.close();
   }
-  console.log('Journey R1–R3 cutover and browser smoke passed at 360px and 1280px');
+  console.log('Journey R1–R4 cutover and browser smoke passed at 360px and 1280px');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(err=>{console.error(err);process.exitCode=1;});

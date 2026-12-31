@@ -5,7 +5,7 @@ import {UNIT,OBJECTIVES,LEARNING_BY_ID,currentLearningItem,learningStates,dueRec
 import {LEARNING_ITEMS} from '../journey/content/curriculum.mjs';
 import {evaluateItem} from '../journey/core/evaluate.mjs';
 const now='2026-01-01T10:00:00.000Z',later='2026-01-01T15:00:00.000Z';
-const answer=i=>i.type==='choice'?{response:i.correct}:i.type==='order'?{response:i.tokens.map((_,n)=>n)}:i.type==='typed'?{response:i.accepted[0]}:{outcome:'selfReported',rubricCount:3};
+const answer=i=>i.type==='choice'?{response:i.correct}:i.type==='order'?{response:i.tokens.map((_,n)=>n)}:i.type==='typed'?{response:(i.answerLocale==='target'?i.accepted.de:i.accepted)[0]}:{outcome:'selfReported',rubricCount:i.rubric.length};
 function finish(p,time=now,fn=answer){
  p=beginLearning(p,time);
  let count=0;
@@ -48,7 +48,7 @@ test('placement → unit → checkpoint → due reviews → exact file roundtrip
  const tampered=structuredClone(p);tampered.reviewRecords[0].stage=6;assert.equal(parseProfile(JSON.stringify(tampered)).ok,false);
 });
 test('skipping, guessing, help and unavailable audio cannot seed or advance a review; R2 import lossless',()=>{
- let p=createProfile({now});const old={...p,schemaVersion:2};delete old.learningSessions;
+ let p=createProfile({now});const old={...p,schemaVersion:2};delete old.learningSessions;delete old.answerVariants;old.preferences={...old.preferences};delete old.preferences.furigana;
  assert.deepEqual(parseProfile(JSON.stringify(old)).profile,p);
  const objective=OBJECTIVES[0].id;
  p=finish(startLearning(p,'subject',objective,'full',{now}),now,()=>({outcome:'skipped'}));assert.equal(p.reviewRecords.length,0);

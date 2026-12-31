@@ -1,8 +1,9 @@
 /* Journey R2 independent, file-only profile. No browser storage/account APIs. */
 import {BANK_VERSION,RULE_VERSION,SKILLS,newPlacement,currentItem,makeRecord,validSequence,evidenceFor} from '../core/placement.mjs';
-import {makeLearningSession,currentLearningItem,recordLearning,appendLearning,validLearningSequence,learningEvidence,applyLearningSchedule,MAX_LEARNING_SESSIONS} from '../core/learning.mjs';
+import {evaluateItem,normalizeFor,acceptedFor} from '../core/evaluate.mjs';
+import {LEARNING_BY_ID,makeLearningSession,currentLearningItem,recordLearning,appendLearning,validLearningSequence,learningEvidence,applyLearningSchedule,MAX_LEARNING_SESSIONS} from '../core/learning.mjs';
 export const SCHEMA='kotoba-journey-profile';
-export const VERSION=3;
+export const VERSION=4;
 export const MAX_PLACEMENTS=8;
 export const MAX_FILE_BYTES=2*1024*1024;
 export const LOCALES=Object.freeze(['de','en']);
@@ -20,15 +21,16 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 export function createProfile({id=defaultId(),now=defaultTime()}={}){
  if(!isId(id)||!iso(now))throw Error('Invalid profile identity');
  return {schema:SCHEMA,schemaVersion:VERSION,profileId:id,revision:0,createdAt:now,updatedAt:now,
-  preferences:{uiLanguage:'de',answerLanguage:'de',adventureVisible:true,dailyMinutes:20,selfReportedStart:null,focusSkill:null,focusBand:null},
-  evidence:[],reviewRecords:[],placements:[],learningSessions:[],activeSession:null};
+  preferences:{uiLanguage:'de',answerLanguage:'de',adventureVisible:true,dailyMinutes:20,selfReportedStart:null,focusSkill:null,focusBand:null,furigana:false},
+  answerVariants:[],evidence:[],reviewRecords:[],placements:[],learningSessions:[],activeSession:null};
 }
 export function validateProfile(p){
- if(!exact(p,['schema','schemaVersion','profileId','revision','createdAt','updatedAt','preferences','evidence','reviewRecords','placements','learningSessions','activeSession']))return 'invalidShape';
+ if(!exact(p,['schema','schemaVersion','profileId','revision','createdAt','updatedAt','preferences','evidence','reviewRecords','placements','learningSessions','answerVariants','activeSession']))return 'invalidShape';
  if(p.schema!==SCHEMA||p.schemaVersion!==VERSION)return 'unsupportedVersion';
  if(!isId(p.profileId)||!Number.isSafeInteger(p.revision)||p.revision<0||p.revision>=Number.MAX_SAFE_INTEGER||!iso(p.createdAt)||!iso(p.updatedAt)||p.updatedAt<p.createdAt)return 'invalidIdentity';
  const v=p.preferences;
- if(!exact(v,['uiLanguage','answerLanguage','adventureVisible','dailyMinutes','selfReportedStart','focusSkill','focusBand'])||!LOCALES.includes(v.uiLanguage)||!LOCALES.includes(v.answerLanguage)||typeof v.adventureVisible!=='boolean'||!DAILY_MINUTES.includes(v.dailyMinutes)||!(v.selfReportedStart===null||START_BANDS.includes(v.selfReportedStart))||!(v.focusSkill===null||SKILLS.includes(v.focusSkill))||!(v.focusBand===null||START_BANDS.includes(v.focusBand)))return 'invalidPreferences';
+ if(!exact(v,['uiLanguage','answerLanguage','adventureVisible','dailyMinutes','selfReportedStart','focusSkill','focusBand','furigana'])||typeof v.furigana!=='boolean'||!LOCALES.includes(v.uiLanguage)||!LOCALES.includes(v.answerLanguage)||typeof v.adventureVisible!=='boolean'||!DAILY_MINUTES.includes(v.dailyMinutes)||!(v.selfReportedStart===null||START_BANDS.includes(v.selfReportedStart))||!(v.focusSkill===null||SKILLS.includes(v.focusSkill))||!(v.focusBand===null||START_BANDS.includes(v.focusBand)))return 'invalidPreferences';
+ if(!validVariants(p.answerVariants,p))return 'invalidShape';
  if(!Array.isArray(p.evidence)||!Array.isArray(p.reviewRecords)||!Array.isArray(p.placements)||p.placements.length>MAX_PLACEMENTS||!Array.isArray(p.learningSessions)||p.learningSessions.length>MAX_LEARNING_SESSIONS)return 'unsupportedLearningData';
  const seen=[],sessionIds=new Set(),expectedEvidence=[];let priorEnd=p.createdAt;
  for(const placement of p.placements){
@@ -72,6 +74,26 @@ function replace(p,patch,now){
  const next={...p,...patch,revision:p.revision+1,updatedAt:newer(now,p.updatedAt)};
  if(validateProfile(next))throw Error('Invalid profile change');
  return next;
+}
+const variantLanguage=(item,language)=>item.answerLocale==='target'?language:'ja';
+function validVariants(variants,p){
+ if(!Array.isArray(variants)||variants.length>100)return false;
+ const seen=new Set();
+ return variants.every(v=>{
+  const item=LEARNING_BY_ID[v?.itemId];
+  if(!exact(v,['itemId','language','text','createdAt'])||item?.type!=='typed'||item.phase==='checkpoint'||!['de','en','ja'].includes(v.language)||variantLanguage(item,v.language)!==v.language||(item.answerLocale==='target'&&!LOCALES.includes(v.language))||typeof v.text!=='string'||!v.text.trim()||v.text.length>300||!iso(v.createdAt)||v.createdAt<p.createdAt||v.createdAt>p.updatedAt||evaluateItem(item,v.text,v.language)==='matched')return false;
+  const key=v.itemId+'|'+v.language+'|'+normalizeFor(item,v.text);if(seen.has(key)||!normalizeFor(item,v.text))return false;seen.add(key);return true;
+ });
+}
+export function addAnswerVariant(p,itemId,text,language,confirmed,now=defaultTime()){
+ const item=LEARNING_BY_ID[itemId],s=p.activeSession,r=s?.records.at(-1);
+ if(!confirmed||!s?.feedback||r?.itemId!==itemId||r.outcome!=='unmatched'||item?.type!=='typed'||typeof text!=='string'||!LOCALES.includes(language)||r.language!==language)return p;
+ const time=newer(now,p.updatedAt),variant={itemId,language:variantLanguage(item,language),text:text.trim(),createdAt:time};
+ const answerVariants=[...p.answerVariants,variant];
+ return validVariants(answerVariants,{...p,updatedAt:time})?replace(p,{answerVariants},time):p;
+}
+export function removeAnswerVariant(p,index,now=defaultTime()){
+ return Number.isInteger(index)&&index>=0&&index<p.answerVariants.length?replace(p,{answerVariants:p.answerVariants.filter((_,i)=>i!==index)},now):p;
 }
 export function setPreferences(p,patch,now=defaultTime()){
  const allowed=Object.keys(p.preferences);
@@ -139,7 +161,14 @@ function finalizeLearning(p,s,status,time){
 export function submitLearning(p,itemId,input,now=defaultTime()){
  const s=p.activeSession,item=currentLearningItem(s);
  if(!item||item.id!==itemId)return {ok:false,error:'invalidResponse'};
- const time=newer(now,p.updatedAt),r=recordLearning(s,item,input,time);if(!r)return {ok:false,error:'invalidResponse'};
+ const time=newer(now,p.updatedAt);
+ // A personal synonym is an explicitly assisted practice match, never independent evidence.
+ let scoringItem=item,scoringSession=s;
+ if(s.ruleVersion==='journey-review-v2'&&item.phase!=='checkpoint'&&item.type==='typed'&&input?.outcome===undefined&&evaluateItem(item,input.response,input.language??'de')==='unmatched'){
+  const language=input.language??'de',alias=p.answerVariants.find(v=>v.itemId===item.id&&v.language===variantLanguage(item,language)&&normalizeFor(item,v.text)===normalizeFor(item,input.response));
+  if(alias){scoringItem={...item,accepted:item.answerLocale==='target'?{...item.accepted,[language]:[...acceptedFor(item,language),alias.text]}:[...item.accepted,alias.text]};scoringSession={...s,pending:{...s.pending,support:s.pending.support==='transcript'?'transcript':'help'}};}
+ }
+ const r=recordLearning(scoringSession,scoringItem,input,time);if(!r)return {ok:false,error:'invalidResponse'};
  const next=appendLearning(s,r,time);
  return {ok:true,profile:next.cursor===next.planIds.length&&!next.feedback?finalizeLearning(p,next,'completed',time):replace(p,{activeSession:next},time)};
 }
@@ -168,7 +197,7 @@ function upgradeR1(p){
  const s=p.activeSession;
  if(s!==null&&(!exact(s,['sessionId','profileId','kind','variant','status','cursor','contentVersion','createdAt','updatedAt'])||s.cursor!==0||s.contentVersion!==null||!['prepared','paused'].includes(s.status)))return null;
  if(!exact(p.preferences,['uiLanguage','answerLanguage','adventureVisible','dailyMinutes','selfReportedStart']))return null;
- const upgraded={...p,schemaVersion:VERSION,learningSessions:[],preferences:{...p.preferences,focusSkill:null,focusBand:null},activeSession:s===null?null:newPlacement(s,p.preferences.selfReportedStart??'N3',false,[],s.updatedAt)};
+ const upgraded={...p,schemaVersion:VERSION,learningSessions:[],answerVariants:[],preferences:{...p.preferences,focusSkill:null,focusBand:null,furigana:false},activeSession:s===null?null:newPlacement(s,p.preferences.selfReportedStart??'N3',false,[],s.updatedAt)};
  return validateProfile(upgraded)?null:upgraded;
 }
 export function exportProfile(p){
@@ -179,8 +208,9 @@ export function parseProfile(text){
  if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_FILE_BYTES)return {ok:false,error:'fileTooLarge'};
  let p;try{p=JSON.parse(text);}catch{return {ok:false,error:'invalidJson'};}
  try{if(p&&typeof p==='object'&&Object.hasOwn(p,'schema')){
-  if(p.schema!==SCHEMA||![1,2,VERSION].includes(p.schemaVersion))return {ok:false,error:'unsupportedVersion'};
-  if(p.schemaVersion===2){if(!exact(p,['schema','schemaVersion','profileId','revision','createdAt','updatedAt','preferences','evidence','reviewRecords','placements','activeSession']))return {ok:false,error:'invalidShape'};const upgraded={...p,schemaVersion:VERSION,learningSessions:[]};return validateProfile(upgraded)?{ok:false,error:'invalidShape'}:{ok:true,profile:upgraded,upgraded:true};}
+  if(p.schema!==SCHEMA||![1,2,3,VERSION].includes(p.schemaVersion))return {ok:false,error:'unsupportedVersion'};
+  if(p.schemaVersion===2){if(!exact(p,['schema','schemaVersion','profileId','revision','createdAt','updatedAt','preferences','evidence','reviewRecords','placements','activeSession'])||!exact(p.preferences,['uiLanguage','answerLanguage','adventureVisible','dailyMinutes','selfReportedStart','focusSkill','focusBand']))return {ok:false,error:'invalidShape'};const upgraded={...p,schemaVersion:VERSION,learningSessions:[],answerVariants:[],preferences:{...p.preferences,furigana:false}};return validateProfile(upgraded)?{ok:false,error:'invalidShape'}:{ok:true,profile:upgraded,upgraded:true};}
+  if(p.schemaVersion===3){if(!exact(p,['schema','schemaVersion','profileId','revision','createdAt','updatedAt','preferences','evidence','reviewRecords','placements','learningSessions','activeSession'])||!exact(p.preferences,['uiLanguage','answerLanguage','adventureVisible','dailyMinutes','selfReportedStart','focusSkill','focusBand']))return {ok:false,error:'invalidShape'};const upgraded={...p,schemaVersion:VERSION,answerVariants:[],preferences:{...p.preferences,furigana:false}};return validateProfile(upgraded)?{ok:false,error:'invalidShape'}:{ok:true,profile:upgraded,upgraded:true};}
   if(p.schemaVersion===1){const upgraded=upgradeR1(p);return upgraded?{ok:true,profile:upgraded,upgraded:true}:{ok:false,error:'invalidShape'};}
  }
  const error=validateProfile(p);return error?{ok:false,error}:{ok:true,profile:p};

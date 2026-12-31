@@ -1,11 +1,14 @@
 /* Journey-only unit, subject, free-practice and due-review plans. No persistence side effects. */
-import {UNIT,UNIT_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_ITEMS,LEARNING_BY_ID,CURRICULUM_VERSION,itemsFor} from '../content/curriculum.mjs';
+import {UNIT,UNIT_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_ITEMS as BASE_ITEMS,CURRICULUM_VERSION as BASE_VERSION,itemsFor as baseItemsFor} from '../content/curriculum.mjs';
+import {ALL_LEARNING_ITEMS as LEARNING_ITEMS,ALL_LEARNING_BY_ID as LEARNING_BY_ID,R4_CONTENT_VERSION as CURRICULUM_VERSION} from '../content/extension-r4.mjs';
 import {validRecord,makeExerciseRecord,independent} from './placement.mjs';
 export {UNIT,UNIT_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_BY_ID,CURRICULUM_VERSION};
-export const KINDS=Object.freeze(['unit','subject','free','review']);
+export const KINDS=Object.freeze(['unit','subject','free','review','skill']);
 export const MAX_LEARNING_SESSIONS=40;
 const hour=3600000,day=24*hour,delay=[4*hour,day,3*day,7*day,14*day,30*day,60*day];
-export const REVIEW_RULE_VERSION='journey-review-v1';
+export const REVIEW_RULE_VERSION='journey-review-v2';
+const BASE_RULE='journey-review-v1';
+const itemsFor=(id,phase)=>LEARNING_ITEMS.filter(i=>i.objectiveId===id&&i.phase===phase);
 export const reviewKey=i=>i.objectiveId+'|'+i.direction;
 const dateAfter=(stamp,ms)=>new Date(Date.parse(stamp)+ms).toISOString();
 const usable=r=>['matched','unmatched'].includes(r.outcome)&&r.support==='none'&&!r.guessed;
@@ -37,26 +40,46 @@ function chooseCheckpoint(items,sessions,seed,filterSkill){
  }
  return chosen;
 }
-export function planLearning({kind,target,variant,filterSkill,createdAt,sessionId},sessions,reviewRecords){
+export function planLearning({kind,target,variant,filterSkill,createdAt,sessionId,ruleVersion=REVIEW_RULE_VERSION},sessions,reviewRecords){
+ const classic=ruleVersion===BASE_RULE, catalogue=classic?BASE_ITEMS:LEARNING_ITEMS;
+ const poolFor=classic?baseItemsFor:itemsFor;
  if(kind==='review'){
   if(target!==null||variant!=='due'||filterSkill!==null)return null;
   const seen=new Set(),plan=[];
-  for(const record of dueRecords(reviewRecords,createdAt)){
+  const due=dueRecords(reviewRecords,createdAt);
+  if(!classic){
+   // Keep oldest objective first; once selected, use its least recently tested due direction.
+   const byObjective=new Map();
+   for(const r of due){if(!byObjective.has(r.objectiveId))byObjective.set(r.objectiveId,[]);byObjective.get(r.objectiveId).push(r);}
+   due.splice(0,due.length,...[...byObjective.values()].map(group=>group.sort((a,b)=>
+    (a.lastReviewedAt??'').localeCompare(b.lastReviewedAt??'')||Number(b.direction==='produce-jp')-Number(a.direction==='produce-jp')||a.dueAt.localeCompare(b.dueAt)||a.key.localeCompare(b.key))[0]));
+  }
+  for(const record of due){
    if(seen.has(record.objectiveId))continue;
-   const pool=itemsFor(record.objectiveId,'review').filter(i=>i.direction===record.direction);
+   const pool=poolFor(record.objectiveId,'review').filter(i=>i.direction===record.direction);
    if(!pool.length)continue;
-   const candidate=pool[record.attempts%pool.length];
+   const prior=previousLearningIds(sessions);
+   const candidate=classic?pool[record.attempts%pool.length]:[...pool].sort((a,b)=>
+    Number(a.id===record.lastItemId)-Number(b.id===record.lastItemId)||
+    Number(prior.includes(a.id))-Number(prior.includes(b.id))||
+    (record.lastOutcome==='unmatched'?Number(Boolean(b.format))-Number(Boolean(a.format)):0)||
+    Number(b.type==='typed')-Number(a.type==='typed')||
+    hash(sessionId+a.id)-hash(sessionId+b.id))[0];
    if(plan.length>=12)break;
    plan.push(candidate.id);seen.add(record.objectiveId);
   }
   return plan;
  }
+ if(kind==='skill'){
+  if(classic||target!==null||variant!=='checkpoint'||!filterSkill)return null;
+  return interleave(chooseCheckpoint(catalogue.filter(i=>i.skill===filterSkill&&i.phase==='checkpoint'),sessions,sessionId,filterSkill)).map(i=>i.id);
+ }
  if(!['unit','subject','free'].includes(kind))return null;
  const ids=kind==='unit'&&target===UNIT.id&&filterSkill===null?UNIT.objectiveIds:kind!=='unit'&&OBJECTIVE_BY_ID[target]?[target]:null;
  if(!ids||!(kind==='free'?variant==='practice':['full','checkpoint'].includes(variant))||!(filterSkill===null||ids.every(id=>OBJECTIVE_BY_ID[id].skills.includes(filterSkill))))return null;
  const matches=i=>ids.includes(i.objectiveId)&&(filterSkill===null||i.skill===filterSkill);
- const lesson=LEARNING_ITEMS.filter(i=>matches(i)&&i.phase==='lesson');
- const checkpoint=LEARNING_ITEMS.filter(i=>matches(i)&&i.phase==='checkpoint');
+ const lesson=catalogue.filter(i=>matches(i)&&i.phase==='lesson');
+ const checkpoint=catalogue.filter(i=>matches(i)&&i.phase==='checkpoint');
  const checks=chooseCheckpoint(checkpoint,sessions,sessionId,filterSkill);
  return interleave(kind==='free'?lesson:variant==='checkpoint'?checks:lesson).concat(kind==='free'||variant==='checkpoint'?[]:interleave(checks)).map(i=>i.id);
 }
@@ -79,7 +102,7 @@ export function appendLearning(s,r,time){
 }
 export function validLearningSequence(s,sessions,reviewRecords){
  const keys=['sessionId','profileId','kind','target','variant','filterSkill','status','contentVersion','ruleVersion','planIds','cursor','records','priorItemIds','pending','introDone','feedback','createdAt','updatedAt'];
- if(!s||Object.keys(s).length!==keys.length||keys.some(k=>!Object.hasOwn(s,k))||!KINDS.includes(s.kind)||s.contentVersion!==CURRICULUM_VERSION||s.ruleVersion!==REVIEW_RULE_VERSION||
+ if(!s||Object.keys(s).length!==keys.length||keys.some(k=>!Object.hasOwn(s,k))||!KINDS.includes(s.kind)||!((s.contentVersion===BASE_VERSION&&s.ruleVersion===BASE_RULE)||(s.contentVersion===CURRICULUM_VERSION&&s.ruleVersion===REVIEW_RULE_VERSION))||
  !Array.isArray(s.records)||s.records.length>100||!Array.isArray(s.planIds)||s.cursor!==s.records.length||s.cursor>s.planIds.length||!Array.isArray(s.priorItemIds)||JSON.stringify(s.priorItemIds)!==JSON.stringify(previousLearningIds(sessions))||
  typeof s.introDone!=='boolean'||typeof s.feedback!=='boolean'||(!s.introDone&&s.cursor!==0))return false;
  const expected=planLearning(s,sessions,reviewRecords);
@@ -102,8 +125,8 @@ export function validLearningSequence(s,sessions,reviewRecords){
 export function learningEvidence(s){
  return s.records.map(r=>{
   const i=LEARNING_BY_ID[r.itemId];
-  const mode=s.kind==='review'?'review':s.kind==='free'?'free':i.phase==='checkpoint'?'checkpoint':'lesson';
-  return {eventId:s.sessionId+':'+r.itemId,profileId:s.profileId,sessionId:s.sessionId,itemId:r.itemId,objectiveId:i.objectiveId,objectiveIds:[i.objectiveId],skill:i.skill,subskill:i.subskill,band:i.band,direction:i.direction,mode,outcome:r.outcome,support:r.support,guessed:r.guessed,repeated:r.repeated,heard:r.heard,independent:['checkpoint','review'].includes(mode)&&independent(r),recordedAt:r.answeredAt,schemaVersion:3,contentVersion:CURRICULUM_VERSION,rubricCount:r.rubricCount};
+  const mode=i.evidenceRule==='practice-only'?'free':s.kind==='review'?'review':s.kind==='free'?'free':i.phase==='checkpoint'?'checkpoint':'lesson';
+  return {eventId:s.sessionId+':'+r.itemId,profileId:s.profileId,sessionId:s.sessionId,itemId:r.itemId,objectiveId:i.objectiveId,objectiveIds:[i.objectiveId],skill:i.skill,subskill:i.subskill,band:i.band,direction:i.direction,mode,outcome:r.outcome,support:r.support,guessed:r.guessed,repeated:r.repeated,heard:r.heard,independent:['checkpoint','review'].includes(mode)&&independent(r)&&i.evidenceRule!=='practice-only',recordedAt:r.answeredAt,schemaVersion:3,contentVersion:s.contentVersion,rubricCount:r.rubricCount};
  });
 }
 // Initial enrollment from a real lesson/checkpoint attempt only. Existing records change only through due review commits.
@@ -122,7 +145,7 @@ export function applyLearningSchedule(records,s){
   const seeds=new Map();
   for(const r of s.records){
    const i=LEARNING_BY_ID[r.itemId],key=reviewKey(i);
-   if(!usable(r)||!itemsFor(i.objectiveId,'review').some(x=>x.direction===i.direction)||map.has(key))continue;
+   if(i.evidenceRule==='practice-only'||!usable(r)||!(s.ruleVersion===BASE_RULE?baseItemsFor:itemsFor)(i.objectiveId,'review').some(x=>x.direction===i.direction)||map.has(key))continue;
    const old=seeds.get(key);
    if(!old||i.phase==='checkpoint')seeds.set(key,r);
   }
