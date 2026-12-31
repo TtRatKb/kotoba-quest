@@ -32,9 +32,13 @@ export function introView(p,s,t,onBegin){
 }
 function solution(i,l){return i.type==='choice'?local(i.options[i.correct],l):i.type==='order'?i.tokens.join(''):local(i.model,l)||acceptedFor(i,l).join(' / ');}
 function answer(r,p,t){const i=LEARNING_BY_ID[r.itemId];return h('div',{},h('p',{class:'status'},t(outcome[r.outcome])),h('p',{},local(i.prompt,r.language)),i.stimulus?h('p',{},local(i.stimulus,r.language)):null,i.audioText?h('p',{lang:'ja'},i.audioText):null,h('p',{},h('strong',{},t('solution'),': '),solution(i,r.language)),h('p',{class:'muted'},local(OBJECTIVE_BY_ID[i.objectiveId].explanation,lang(p))),r.support!=='none'?h('p',{class:'small'},t('assistedItem')):null);}
-export function feedbackView(p,s,t,onNext,onVariant){
+export function feedbackView(p,s,t,onNext,onVariant,audio=null){
  const r=s.records.at(-1),i=LEARNING_BY_ID[r.itemId],field=h('input',{id:'personal-variant',type:'text',maxlength:300,autocomplete:'off'});
- return h('section',{class:'state-panel'},h('h3',{id:'item-prompt',tabindex:'-1'},t('feedbackTitle')),answer(r,p,t),
+ const modelAudio=i.type==='open'&&i.skill==='speaking'&&typeof i.model==='string'&&audio?(()=>{
+  const status=h('p',{id:'shadow-status',class:'small muted',role:'status'},t('shadowHint'));
+  return h('div',{class:'audio-box'},button(t('shadowModel'),()=>{status.textContent=t('audioPlaying');audio.play(i.model,{onEnd:()=>{status.textContent=t('shadowDone');},onError:()=>{status.textContent=t('shadowFallback');}});},{class:'secondary',id:'shadow-model'}),status);
+ })():null;
+ return h('section',{class:'state-panel'},h('h3',{id:'item-prompt',tabindex:'-1'},t('feedbackTitle')),answer(r,p,t),modelAudio,
  i.explanation?h('p',{},local(i.explanation,lang(p))):null,
  i.type==='typed'?h('p',{class:'small'},t('acceptedVariants'),': ',acceptedFor(i,r.language).join(' / ')):null,
  i.type==='typed'&&r.outcome==='unmatched'&&['journey-review-v2','journey-daily-v1','journey-review-v3','journey-daily-v2','journey-review-v4','journey-daily-v3'].includes(s.ruleVersion)&&onVariant?h('details',{},h('summary',{},t('personalVariant')),h('p',{class:'small muted'},t('personalVariantHint')),h('label',{for:'personal-variant'},t('personalVariant')),field,button(t('confirmVariant'),()=>onVariant(i.id,field.value,r.language),{class:'secondary',id:'confirm-variant'})):null,
