@@ -74,7 +74,12 @@ test('simulated DOM: navigation, locale, preparation, import refusal/consent, an
   goto('session');assert.equal(root.find(n=>n.className==='mono').textContent,importedId);
   id('end-session').handlers.click();assert.ok(id('confirm-end'));id('cancel-end').handlers.click();assert.ok(id('end-session'));
   id('end-session').handlers.click();id('confirm-end').handlers.click();handlers.hashchange();assert.match(text(),/Dein Einstufungsergebnis/);
-  assert.match(text(),/Aufgaben und Modelle des letzten Tests/);assert.deepEqual(storageCalls,[]);
+  assert.match(text(),/Aufgaben und Modelle des letzten Tests/);
+  goto('learn');assert.match(text(),/Über Bücher sprechen/);id('start-unit').handlers.click();handlers.hashchange();assert.match(text(),/Lernziele und Beispiele/);
+  id('begin-learning').handlers.click();id('dont-know').handlers.click();assert.match(text(),/Rückmeldung/);id('learning-next').handlers.click();
+  let n=0;while(location.hash==='#session'&&n++<100){if(id('learning-next'))id('learning-next').handlers.click();else id('skip-question').handlers.click();}
+  handlers.hashchange();assert.equal(location.hash,'#progress');assert.match(text(),/Unit durchlaufen/);
+  goto('practice');assert.match(text(),/Derzeit keine fälligen Journey-Reviews/);assert.deepEqual(storageCalls,[]);
  }finally{
   for(const [key,descriptor] of Object.entries(saved)){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
  }

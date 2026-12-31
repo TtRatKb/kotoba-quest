@@ -1,7 +1,7 @@
 import {h,button} from './dom.mjs';
 import {choiceOrder} from '../core/placement.mjs';
 const local=(value,language)=>typeof value==='string'?value:value?.[language]??value?.de??'';
-export function exerciseView({session,item,t,uiLanguage,answerLanguage,onSubmit,onSupport,audio}){
+export function exerciseView({session,item,t,uiLanguage,answerLanguage,onSubmit,onSupport,audio,diagnostic=true}){
  const pending=session.pending,heard=pending.heard,transcript=pending.support==='transcript';
  const blocked=!!item.audioText&&!heard&&!transcript;
  const submit=(details)=>onSubmit(item.id,{language:answerLanguage,...details});
@@ -15,6 +15,10 @@ export function exerciseView({session,item,t,uiLanguage,answerLanguage,onSubmit,
    const id='choice-'+index;
    return h('label',{class:'choice-option',for:id},h('input',{id,type:'radio',name:'answer',value:index,onChange:()=>{response=index;enable();}}),h('span',{},local(item.options[index],answerLanguage)));
   })));
+ }else if(item.type==='order'){
+  let order=[];const group=h('div',{class:'order-builder'}),chosen=h('p',{lang:'ja','aria-live':'polite',class:'jp-stimulus'});
+  const draw=()=>{chosen.textContent=order.map(i=>item.tokens[i]).join(' ');group.replaceChildren(...choiceOrder(session,{...item,options:item.tokens}).map(i=>button(item.tokens[i],()=>{order.push(i);draw();},{disabled:order.includes(i),class:'secondary',lang:'ja'})));response=order.length===item.tokens.length?[...order]:null;enable();};
+  draw();fields.push(h('p',{},t('orderHint')),chosen,group,button(t('undoToken'),()=>{order.pop();draw();},{class:'text-button'}));
  }else if(item.type==='typed'){
   fields.push(h('div',{class:'field'},h('label',{for:'typed-answer'},t('typeAnswer')),h('input',{id:'typed-answer',type:'text',lang:'ja',maxlength:300,autocomplete:'off',spellcheck:'false',onInput:e=>{response=e.target.value.trim()||null;enable();},onCompositionstart:()=>{composing=true;enable();},onCompositionend:e=>{composing=false;response=e.target.value.trim()||null;enable();}}),h('p',{class:'small muted'},t('kanaHint'))));
  }
@@ -43,5 +47,5 @@ export function exerciseView({session,item,t,uiLanguage,answerLanguage,onSubmit,
   audioControls,answerArea,
   h('div',{class:'actions secondary-actions'},button(t('dontKnow'),()=>submit({outcome:'unknown'}),{class:'secondary',id:'dont-know'}),button(t('skipQuestion'),()=>submit({outcome:'skipped'}),{class:'secondary',id:'skip-question'}),
    pending.support==='none'?button(t('usedHelp'),()=>onSupport(item.id,'help'),{class:'text-button'}):h('span',{class:'small muted'},t('assistedItem'))),
-  h('p',{class:'small muted'},t('noImmediateSolutions')));
+  h('p',{class:'small muted'},t(diagnostic?'noImmediateSolutions':'learningFeedbackHint')));
 }

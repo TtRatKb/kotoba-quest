@@ -84,9 +84,11 @@ export function choiceOrder(session,item){
 export function newPlacement(base,startBand,includeOpen,priorItemIds,now){
  return {...base,status:base.status==='paused'?'paused':'prepared',cursor:0,contentVersion:BANK_VERSION,ruleVersion:RULE_VERSION,startBand,includeOpen,priorItemIds:[...new Set(priorItemIds)].sort(),records:[],pending:{support:'none',heard:false},updatedAt:now};
 }
-export function makeRecord(session,item,{response,outcome,guessed=false,language='de',rubricCount=null}={},answeredAt=session.updatedAt){
+export function makeRecord(session,item,input,answeredAt=session.updatedAt){
  const expected=currentItem(session);
- if(!expected||expected.id!==item.id)return null;
+ return expected?.id===item.id?makeExerciseRecord(session,item,input,answeredAt):null;
+}
+export function makeExerciseRecord(session,item,{response,outcome,guessed=false,language='de',rubricCount=null}={},answeredAt=session.updatedAt){
  if(outcome!==undefined&&!['unknown','skipped','unavailable','selfReported'].includes(outcome))return null;
  const assessed=outcome??evaluateItem(item,response);
  const record={itemId:item.id,outcome:assessed,support:session.pending.support,guessed,heard:session.pending.heard,language,rubricCount,repeated:session.priorItemIds.includes(item.id),answeredAt};

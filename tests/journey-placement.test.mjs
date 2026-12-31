@@ -113,11 +113,11 @@ test('repeated attempts cannot inflate independent evidence; import rejects tamp
  }
 });
 test('R1 file upgrade retains exact profile, revision, paused session and prefs only after consent',()=>{
- let old=createProfile({now});old.schemaVersion=1;delete old.preferences.focusSkill;delete old.preferences.focusBand;
+ let old=createProfile({now});old.schemaVersion=1;delete old.learningSessions;delete old.preferences.focusSkill;delete old.preferences.focusBand;
  old.activeSession={sessionId:seed,profileId:old.profileId,kind:'placement',variant:'quick',status:'paused',cursor:0,contentVersion:null,createdAt:now,updatedAt:now};old.preferences.uiLanguage='en';old.revision=7;
  const current=fresh(),preview=previewImport(current,JSON.stringify(old));
  assert.equal(preview.ok,true);assert.equal(preview.upgraded,true);assert.equal(acceptImport(current,preview,false).ok,false);
- const loaded=acceptImport(current,preview,true).profile;assert.equal(loaded.profileId,old.profileId);assert.equal(loaded.revision,7);assert.equal(loaded.activeSession.sessionId,seed);assert.equal(loaded.activeSession.status,'paused');assert.equal(loaded.preferences.uiLanguage,'en');assert.equal(loaded.schemaVersion,2);
+ const loaded=acceptImport(current,preview,true).profile;assert.equal(loaded.profileId,old.profileId);assert.equal(loaded.revision,7);assert.equal(loaded.activeSession.sessionId,seed);assert.equal(loaded.activeSession.status,'paused');assert.equal(loaded.preferences.uiLanguage,'en');assert.equal(loaded.schemaVersion,3);
  assert.equal(parseProfile(JSON.stringify({...old,evidence:[{}]})).ok,false);
 });
 test('Japanese normalization handles typed variants, kana, kanji and romaji without fuzzy overacceptance',()=>{

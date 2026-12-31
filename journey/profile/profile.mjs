@@ -1,7 +1,8 @@
 /* Journey R2 independent, file-only profile. No browser storage/account APIs. */
 import {BANK_VERSION,RULE_VERSION,SKILLS,newPlacement,currentItem,makeRecord,validSequence,evidenceFor} from '../core/placement.mjs';
+import {makeLearningSession,currentLearningItem,recordLearning,appendLearning,validLearningSequence,learningEvidence,applyLearningSchedule,MAX_LEARNING_SESSIONS} from '../core/learning.mjs';
 export const SCHEMA='kotoba-journey-profile';
-export const VERSION=2;
+export const VERSION=3;
 export const MAX_PLACEMENTS=8;
 export const MAX_FILE_BYTES=2*1024*1024;
 export const LOCALES=Object.freeze(['de','en']);
@@ -20,23 +21,39 @@ export function createProfile({id=defaultId(),now=defaultTime()}={}){
  if(!isId(id)||!iso(now))throw Error('Invalid profile identity');
  return {schema:SCHEMA,schemaVersion:VERSION,profileId:id,revision:0,createdAt:now,updatedAt:now,
   preferences:{uiLanguage:'de',answerLanguage:'de',adventureVisible:true,dailyMinutes:20,selfReportedStart:null,focusSkill:null,focusBand:null},
-  evidence:[],reviewRecords:[],placements:[],activeSession:null};
+  evidence:[],reviewRecords:[],placements:[],learningSessions:[],activeSession:null};
 }
 export function validateProfile(p){
- if(!exact(p,['schema','schemaVersion','profileId','revision','createdAt','updatedAt','preferences','evidence','reviewRecords','placements','activeSession']))return 'invalidShape';
+ if(!exact(p,['schema','schemaVersion','profileId','revision','createdAt','updatedAt','preferences','evidence','reviewRecords','placements','learningSessions','activeSession']))return 'invalidShape';
  if(p.schema!==SCHEMA||p.schemaVersion!==VERSION)return 'unsupportedVersion';
  if(!isId(p.profileId)||!Number.isSafeInteger(p.revision)||p.revision<0||p.revision>=Number.MAX_SAFE_INTEGER||!iso(p.createdAt)||!iso(p.updatedAt)||p.updatedAt<p.createdAt)return 'invalidIdentity';
  const v=p.preferences;
  if(!exact(v,['uiLanguage','answerLanguage','adventureVisible','dailyMinutes','selfReportedStart','focusSkill','focusBand'])||!LOCALES.includes(v.uiLanguage)||!LOCALES.includes(v.answerLanguage)||typeof v.adventureVisible!=='boolean'||!DAILY_MINUTES.includes(v.dailyMinutes)||!(v.selfReportedStart===null||START_BANDS.includes(v.selfReportedStart))||!(v.focusSkill===null||SKILLS.includes(v.focusSkill))||!(v.focusBand===null||START_BANDS.includes(v.focusBand)))return 'invalidPreferences';
- if(!Array.isArray(p.evidence)||!Array.isArray(p.reviewRecords)||p.reviewRecords.length!==0||!Array.isArray(p.placements)||p.placements.length>MAX_PLACEMENTS)return 'unsupportedLearningData';
+ if(!Array.isArray(p.evidence)||!Array.isArray(p.reviewRecords)||!Array.isArray(p.placements)||p.placements.length>MAX_PLACEMENTS||!Array.isArray(p.learningSessions)||p.learningSessions.length>MAX_LEARNING_SESSIONS)return 'unsupportedLearningData';
  const seen=[],sessionIds=new Set(),expectedEvidence=[];let priorEnd=p.createdAt;
  for(const placement of p.placements){
   if(!validPlacement(p,placement,seen,true)||sessionIds.has(placement.sessionId)||placement.createdAt<priorEnd)return 'invalidSession';
   priorEnd=placement.updatedAt;sessionIds.add(placement.sessionId);seen.push(...placement.records.map(r=>r.itemId));expectedEvidence.push(...evidenceFor(placement));
  }
- if(digest(p.evidence)!==digest(expectedEvidence))return 'unsupportedLearningData';
- if(p.activeSession!==null&&(!validPlacement(p,p.activeSession,seen,false)||sessionIds.has(p.activeSession.sessionId)||p.placements.length>=MAX_PLACEMENTS||p.activeSession.createdAt<priorEnd))return 'invalidSession';
+ let schedule=[],earlier=[];
+ for(const session of p.learningSessions){
+  if(!validLearning(p,session,earlier,schedule,true)||sessionIds.has(session.sessionId))return 'invalidSession';
+  sessionIds.add(session.sessionId);expectedEvidence.push(...learningEvidence(session));schedule=applyLearningSchedule(schedule,session);earlier.push(session);
+ }
+ const chronological=[...p.placements,...p.learningSessions].sort((a,b)=>a.createdAt.localeCompare(b.createdAt)||a.updatedAt.localeCompare(b.updatedAt));
+ priorEnd=p.createdAt;
+ for(const session of chronological){if(session.createdAt<priorEnd)return 'invalidSession';priorEnd=session.updatedAt;}
+ const order=xs=>[...xs].sort((a,b)=>String(a.eventId).localeCompare(String(b.eventId)));
+ if(digest(order(p.evidence))!==digest(order(expectedEvidence))||digest(p.reviewRecords)!==digest(schedule))return 'unsupportedLearningData';
+ const active=p.activeSession;
+ if(active!==null&&(sessionIds.has(active.sessionId)||active.createdAt<priorEnd||
+ (active.kind==='placement'?p.placements.length>=MAX_PLACEMENTS||!validPlacement(p,active,seen,false):p.learningSessions.length>=MAX_LEARNING_SESSIONS||!validLearning(p,active,earlier,schedule,false))))return 'invalidSession';
  return null;
+}
+function validLearning(p,s,earlier,schedule,finished){
+ return !!s&&isId(s.sessionId)&&s.sessionId!==p.profileId&&s.profileId===p.profileId&&
+ (finished?['completed','ended']:['prepared','paused']).includes(s.status)&&iso(s.createdAt)&&iso(s.updatedAt)&&
+ s.createdAt>=p.createdAt&&s.updatedAt>=s.createdAt&&s.updatedAt<=p.updatedAt&&s.createdAt>=(earlier.at(-1)?.updatedAt??p.createdAt)&&validLearningSequence(s,earlier,schedule);
 }
 function validPlacement(p,s,prior,finished){
  if(!exact(s,['sessionId','profileId','kind','variant','status','cursor','contentVersion','ruleVersion','startBand','includeOpen','priorItemIds','records','pending','createdAt','updatedAt'])||
@@ -98,11 +115,51 @@ export function submitPlacement(p,itemId,input,now=defaultTime()){
 }
 export function cancelSession(p,now=defaultTime()){
  if(!p.activeSession)return p;
+ if(p.activeSession.kind!=='placement')return endLearning(p,now);
  const s={...p.activeSession,status:'prepared'},item=currentItem(s),time=newer(now,p.updatedAt);
  // An exposed question counts as skipped, never as incorrect; keep it in the exposure history.
  const r=item?makeRecord(s,item,{outcome:'skipped',language:p.preferences.answerLanguage},time):null;
  const next=r?{...s,records:[...s.records,r],cursor:s.cursor+1,pending:{support:'none',heard:false}}:{...s,pending:{support:'none',heard:false}};
  return finalize(p,next,'ended',time);
+}
+export function startLearning(p,kind,target,variant,{filterSkill=null,id=defaultId(),now=defaultTime()}={}){
+ if(p.activeSession||p.learningSessions.length>=MAX_LEARNING_SESSIONS)throw Error('Learning session unavailable');
+ const time=newer(now,p.updatedAt);
+ const s=makeLearningSession({sessionId:id,profileId:p.profileId,kind,target,variant,filterSkill,createdAt:time},p.learningSessions,p.reviewRecords);
+ return replace(p,{activeSession:s},time);
+}
+export function beginLearning(p,now=defaultTime()){
+ const s=p.activeSession;if(!s||s.kind==='placement'||s.status!=='prepared'||s.introDone)return p;
+ const time=newer(now,p.updatedAt);return replace(p,{activeSession:{...s,introDone:true,updatedAt:time}},time);
+}
+function finalizeLearning(p,s,status,time){
+ const session={...s,status,feedback:false,pending:{support:'none',heard:false},updatedAt:time};
+ return replace(p,{activeSession:null,learningSessions:[...p.learningSessions,session],evidence:[...p.evidence,...learningEvidence(session)],reviewRecords:applyLearningSchedule(p.reviewRecords,session)},time);
+}
+export function submitLearning(p,itemId,input,now=defaultTime()){
+ const s=p.activeSession,item=currentLearningItem(s);
+ if(!item||item.id!==itemId)return {ok:false,error:'invalidResponse'};
+ const time=newer(now,p.updatedAt),r=recordLearning(s,item,input,time);if(!r)return {ok:false,error:'invalidResponse'};
+ const next=appendLearning(s,r,time);
+ return {ok:true,profile:next.cursor===next.planIds.length&&!next.feedback?finalizeLearning(p,next,'completed',time):replace(p,{activeSession:next},time)};
+}
+export function advanceLearning(p,now=defaultTime()){
+ const s=p.activeSession;if(!s||s.kind==='placement'||s.status!=='prepared'||!s.feedback)return p;
+ const time=newer(now,p.updatedAt),next={...s,feedback:false,updatedAt:time};
+ return next.cursor===next.planIds.length?finalizeLearning(p,next,'completed',time):replace(p,{activeSession:next},time);
+}
+export function markLearningSupport(p,itemId,kind,now=defaultTime()){
+ const s=p.activeSession,item=currentLearningItem(s);
+ if(!item||item.id!==itemId||!['help','transcript','heard'].includes(kind)||(kind!=='help'&&!item.audioText))return p;
+ const pending={...s.pending};
+ if(kind==='heard')pending.heard=true;else if(kind==='transcript'||pending.support==='none')pending.support=kind;
+ if(digest(pending)===digest(s.pending))return p;
+ const time=newer(now,p.updatedAt);return replace(p,{activeSession:{...s,pending,updatedAt:time}},time);
+}
+function endLearning(p,now){
+ const s={...p.activeSession,status:'prepared'},item=currentLearningItem(s),time=newer(now,p.updatedAt);
+ const r=item?recordLearning(s,item,{outcome:'skipped',language:p.preferences.answerLanguage},time):null;
+ return finalizeLearning(p,r?appendLearning(s,r,time):s,'ended',time);
 }
 // Explicit, lossless upgrade of an R1 file only. R1 never had learning records.
 function upgradeR1(p){
@@ -111,7 +168,7 @@ function upgradeR1(p){
  const s=p.activeSession;
  if(s!==null&&(!exact(s,['sessionId','profileId','kind','variant','status','cursor','contentVersion','createdAt','updatedAt'])||s.cursor!==0||s.contentVersion!==null||!['prepared','paused'].includes(s.status)))return null;
  if(!exact(p.preferences,['uiLanguage','answerLanguage','adventureVisible','dailyMinutes','selfReportedStart']))return null;
- const upgraded={...p,schemaVersion:VERSION,preferences:{...p.preferences,focusSkill:null,focusBand:null},activeSession:s===null?null:newPlacement(s,p.preferences.selfReportedStart??'N3',false,[],s.updatedAt)};
+ const upgraded={...p,schemaVersion:VERSION,learningSessions:[],preferences:{...p.preferences,focusSkill:null,focusBand:null},activeSession:s===null?null:newPlacement(s,p.preferences.selfReportedStart??'N3',false,[],s.updatedAt)};
  return validateProfile(upgraded)?null:upgraded;
 }
 export function exportProfile(p){
@@ -122,7 +179,8 @@ export function parseProfile(text){
  if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_FILE_BYTES)return {ok:false,error:'fileTooLarge'};
  let p;try{p=JSON.parse(text);}catch{return {ok:false,error:'invalidJson'};}
  try{if(p&&typeof p==='object'&&Object.hasOwn(p,'schema')){
-  if(p.schema!==SCHEMA||![1,VERSION].includes(p.schemaVersion))return {ok:false,error:'unsupportedVersion'};
+  if(p.schema!==SCHEMA||![1,2,VERSION].includes(p.schemaVersion))return {ok:false,error:'unsupportedVersion'};
+  if(p.schemaVersion===2){if(!exact(p,['schema','schemaVersion','profileId','revision','createdAt','updatedAt','preferences','evidence','reviewRecords','placements','activeSession']))return {ok:false,error:'invalidShape'};const upgraded={...p,schemaVersion:VERSION,learningSessions:[]};return validateProfile(upgraded)?{ok:false,error:'invalidShape'}:{ok:true,profile:upgraded,upgraded:true};}
   if(p.schemaVersion===1){const upgraded=upgradeR1(p);return upgraded?{ok:true,profile:upgraded,upgraded:true}:{ok:false,error:'invalidShape'};}
  }
  const error=validateProfile(p);return error?{ok:false,error}:{ok:true,profile:p};

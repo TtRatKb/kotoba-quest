@@ -1,0 +1,157 @@
+/* Journey-only unit, subject, free-practice and due-review plans. No persistence side effects. */
+import {UNIT,UNIT_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_ITEMS,LEARNING_BY_ID,CURRICULUM_VERSION,itemsFor} from '../content/curriculum.mjs';
+import {validRecord,makeExerciseRecord,independent} from './placement.mjs';
+export {UNIT,UNIT_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_BY_ID,CURRICULUM_VERSION};
+export const KINDS=Object.freeze(['unit','subject','free','review']);
+export const MAX_LEARNING_SESSIONS=40;
+const hour=3600000,day=24*hour,delay=[4*hour,day,3*day,7*day,14*day,30*day,60*day];
+export const REVIEW_RULE_VERSION='journey-review-v1';
+export const reviewKey=i=>i.objectiveId+'|'+i.direction;
+const dateAfter=(stamp,ms)=>new Date(Date.parse(stamp)+ms).toISOString();
+const usable=r=>['matched','unmatched'].includes(r.outcome)&&r.support==='none'&&!r.guessed;
+const previousLearningIds=sessions=>[...new Set(sessions.flatMap(s=>s.records.map(r=>r.itemId)))].sort();
+const hash=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
+export function dueRecords(records,now){
+ return records.filter(r=>r.dueAt<=now).sort((a,b)=>a.dueAt.localeCompare(b.dueAt)||Number(b.direction==='produce-jp')-Number(a.direction==='produce-jp')||a.key.localeCompare(b.key));
+}
+function interleave(items){
+ // Rotate objectives to separate inverse directions and closely related prompts in training.
+ const groups=new Map();
+ for(const i of items){if(!groups.has(i.objectiveId))groups.set(i.objectiveId,[]);groups.get(i.objectiveId).push(i);}
+ const out=[];while([...groups.values()].some(xs=>xs.length))for(const xs of groups.values())if(xs.length)out.push(xs.shift());
+ return out;
+}
+function chooseCheckpoint(items,sessions,seed,filterSkill){
+ const groups=new Map();
+ for(const i of items){if(!groups.has(i.objectiveId))groups.set(i.objectiveId,[]);groups.get(i.objectiveId).push(i);}
+ const chosen=[];
+ for(const [id,pool] of groups){
+  const opposite=pool.filter(i=>['jp-understand','produce-jp','read-jp'].includes(i.direction)&&i.type!=='open');
+  if(opposite.length>1){
+   // A diagnostic sequence never reveals the answer by asking the opposite direction within that sequence.
+   const last=sessions.flatMap(s=>s.records).filter(r=>opposite.some(x=>x.id===r.itemId)).at(-1);
+   const other=last?opposite.find(x=>x.direction!==LEARNING_BY_ID[last.itemId].direction):null;
+   chosen.push(other??opposite[hash(seed+'|'+id)%opposite.length]);
+   chosen.push(...pool.filter(x=>!opposite.includes(x)));
+  }else chosen.push(...pool);
+ }
+ return chosen;
+}
+export function planLearning({kind,target,variant,filterSkill,createdAt,sessionId},sessions,reviewRecords){
+ if(kind==='review'){
+  if(target!==null||variant!=='due'||filterSkill!==null)return null;
+  const seen=new Set(),plan=[];
+  for(const record of dueRecords(reviewRecords,createdAt)){
+   if(seen.has(record.objectiveId))continue;
+   const pool=itemsFor(record.objectiveId,'review').filter(i=>i.direction===record.direction);
+   if(!pool.length)continue;
+   const candidate=pool[record.attempts%pool.length];
+   if(plan.length>=12)break;
+   plan.push(candidate.id);seen.add(record.objectiveId);
+  }
+  return plan;
+ }
+ if(!['unit','subject','free'].includes(kind))return null;
+ const ids=kind==='unit'&&target===UNIT.id&&filterSkill===null?UNIT.objectiveIds:kind!=='unit'&&OBJECTIVE_BY_ID[target]?[target]:null;
+ if(!ids||!(kind==='free'?variant==='practice':['full','checkpoint'].includes(variant))||!(filterSkill===null||ids.every(id=>OBJECTIVE_BY_ID[id].skills.includes(filterSkill))))return null;
+ const matches=i=>ids.includes(i.objectiveId)&&(filterSkill===null||i.skill===filterSkill);
+ const lesson=LEARNING_ITEMS.filter(i=>matches(i)&&i.phase==='lesson');
+ const checkpoint=LEARNING_ITEMS.filter(i=>matches(i)&&i.phase==='checkpoint');
+ const checks=chooseCheckpoint(checkpoint,sessions,sessionId,filterSkill);
+ return interleave(kind==='free'?lesson:variant==='checkpoint'?checks:lesson).concat(kind==='free'||variant==='checkpoint'?[]:interleave(checks)).map(i=>i.id);
+}
+export function makeLearningSession(base,sessions,reviewRecords){
+ const planIds=planLearning(base,sessions,reviewRecords);
+ if(!planIds?.length)throw Error('No eligible learning tasks');
+ const introDone=base.kind==='review'||base.kind==='free'||base.variant==='checkpoint';
+ return {...base,status:'prepared',contentVersion:CURRICULUM_VERSION,ruleVersion:REVIEW_RULE_VERSION,planIds,cursor:0,records:[],priorItemIds:previousLearningIds(sessions),pending:{support:'none',heard:false},introDone,feedback:false,updatedAt:base.createdAt};
+}
+export function currentLearningItem(s){
+ return s&&KINDS.includes(s.kind)&&s.status==='prepared'&&s.introDone&&!s.feedback?LEARNING_BY_ID[s.planIds[s.cursor]]??null:null;
+}
+export function recordLearning(s,item,input,time){
+ if(currentLearningItem(s)?.id!==item.id)return null;
+ return makeExerciseRecord(s,item,input,time);
+}
+export function appendLearning(s,r,time){
+ const item=LEARNING_BY_ID[r.itemId],feedback=item.phase!=='checkpoint';
+ return {...s,records:[...s.records,r],cursor:s.cursor+1,pending:{support:'none',heard:false},feedback,updatedAt:time};
+}
+export function validLearningSequence(s,sessions,reviewRecords){
+ const keys=['sessionId','profileId','kind','target','variant','filterSkill','status','contentVersion','ruleVersion','planIds','cursor','records','priorItemIds','pending','introDone','feedback','createdAt','updatedAt'];
+ if(!s||Object.keys(s).length!==keys.length||keys.some(k=>!Object.hasOwn(s,k))||!KINDS.includes(s.kind)||s.contentVersion!==CURRICULUM_VERSION||s.ruleVersion!==REVIEW_RULE_VERSION||
+ !Array.isArray(s.records)||s.records.length>100||!Array.isArray(s.planIds)||s.cursor!==s.records.length||s.cursor>s.planIds.length||!Array.isArray(s.priorItemIds)||JSON.stringify(s.priorItemIds)!==JSON.stringify(previousLearningIds(sessions))||
+ typeof s.introDone!=='boolean'||typeof s.feedback!=='boolean'||(!s.introDone&&s.cursor!==0))return false;
+ const expected=planLearning(s,sessions,reviewRecords);
+ if(!expected?.length||JSON.stringify(s.planIds)!==JSON.stringify(expected))return false;
+ if((s.kind==='review'||s.kind==='free'||s.variant==='checkpoint')&&!s.introDone)return false;
+ let replay={...s,status:'prepared',cursor:0,records:[],introDone:true,feedback:false};
+ for(let index=0;index<s.records.length;index++){
+  const r=s.records[index],i=LEARNING_BY_ID[expected[index]];
+  if(!i||!validRecord(replay,i,r)||r.answeredAt>s.updatedAt)return false;
+  replay={...replay,records:[...replay.records,r],cursor:index+1};
+ }
+ if(s.feedback&&(!s.records.length||LEARNING_BY_ID[s.records.at(-1).itemId].phase==='checkpoint'))return false;
+ if(!s.pending||Object.keys(s.pending).length!==2||!['none','help','transcript'].includes(s.pending.support)||typeof s.pending.heard!=='boolean')return false;
+ const current=LEARNING_BY_ID[s.planIds[s.cursor]];
+ if((s.feedback||!s.introDone||!current)&&(s.pending.support!=='none'||s.pending.heard))return false;
+ if((s.pending.heard||s.pending.support==='transcript')&&!current?.audioText)return false;
+ if(['completed','ended'].includes(s.status))return !s.feedback&&s.pending.support==='none'&&!s.pending.heard&&(s.status==='ended'||s.cursor===s.planIds.length);
+ return s.cursor<s.planIds.length||s.feedback;
+}
+export function learningEvidence(s){
+ return s.records.map(r=>{
+  const i=LEARNING_BY_ID[r.itemId];
+  const mode=s.kind==='review'?'review':s.kind==='free'?'free':i.phase==='checkpoint'?'checkpoint':'lesson';
+  return {eventId:s.sessionId+':'+r.itemId,profileId:s.profileId,sessionId:s.sessionId,itemId:r.itemId,objectiveId:i.objectiveId,objectiveIds:[i.objectiveId],skill:i.skill,subskill:i.subskill,band:i.band,direction:i.direction,mode,outcome:r.outcome,support:r.support,guessed:r.guessed,repeated:r.repeated,heard:r.heard,independent:['checkpoint','review'].includes(mode)&&independent(r),recordedAt:r.answeredAt,schemaVersion:3,contentVersion:CURRICULUM_VERSION,rubricCount:r.rubricCount};
+ });
+}
+// Initial enrollment from a real lesson/checkpoint attempt only. Existing records change only through due review commits.
+export function applyLearningSchedule(records,s){
+ const map=new Map(records.map(r=>[r.key,r]));
+ if(s.kind==='free')return records;
+ if(s.kind==='review'){
+  for(const r of s.records){
+   const i=LEARNING_BY_ID[r.itemId],key=reviewKey(i),old=map.get(key),eventId=s.sessionId+':'+r.itemId;
+   if(!old||old.lastEventId===eventId||old.dueAt>s.createdAt||!usable(r))continue;
+   const stage=r.outcome==='matched'?Math.min(old.stage+1,delay.length-1):Math.max(0,old.stage-1);
+   map.set(key,{...old,stage,dueAt:dateAfter(r.answeredAt,r.outcome==='matched'?delay[stage]:10*60000),attempts:old.attempts+1,lastEventId:eventId,lastReviewedAt:r.answeredAt,lastItemId:i.id,lastOutcome:r.outcome});
+  }
+ }else{
+  // Prefer unassisted checkpoint over lesson for new direction. Skips/assistance never seed.
+  const seeds=new Map();
+  for(const r of s.records){
+   const i=LEARNING_BY_ID[r.itemId],key=reviewKey(i);
+   if(!usable(r)||!itemsFor(i.objectiveId,'review').some(x=>x.direction===i.direction)||map.has(key))continue;
+   const old=seeds.get(key);
+   if(!old||i.phase==='checkpoint')seeds.set(key,r);
+  }
+  for(const [key,r] of seeds){
+   const i=LEARNING_BY_ID[r.itemId];
+   map.set(key,{key,objectiveId:i.objectiveId,direction:i.direction,stage:0,dueAt:dateAfter(r.answeredAt,r.outcome==='matched'?delay[0]:10*60000),attempts:0,lastEventId:s.sessionId+':'+r.itemId,lastReviewedAt:null,lastItemId:null,lastOutcome:'seeded',seededAt:r.answeredAt});
+  }
+ }
+ return [...map.values()].sort((a,b)=>a.key.localeCompare(b.key));
+}
+export function learningStates(evidence){
+ const states={};
+ for(const o of OBJECTIVES){
+  const dirs=[...new Set(LEARNING_ITEMS.filter(i=>i.objectiveId===o.id&&i.type!=='open').map(i=>i.direction))];
+  const observations=evidence.filter(e=>e.objectiveId===o.id);
+  const facets=dirs.map(direction=>{
+   const es=observations.filter(e=>e.direction===direction&&e.independent&&['matched','unmatched'].includes(e.outcome)).sort((a,b)=>a.recordedAt.localeCompare(b.recordedAt));
+   const last=es.at(-1),matches=es.filter(e=>e.outcome==='matched'),families=new Set(matches.map(e=>LEARNING_BY_ID[e.itemId]?.familyId).filter(Boolean));
+   let state=observations.some(e=>e.direction===direction&&e.mode==='lesson'&&['matched','unmatched'].includes(e.outcome))?'Learning':'Unknown';
+   if(last?.outcome==='unmatched')state='Learning';
+   else if(last){state='Familiar';if(families.size>=2)state='Practiced';if(families.size>=3&&matches.some(e=>e.mode==='review')&&Date.parse(matches.at(-1).recordedAt)-Date.parse(matches[0].recordedAt)>=day)state='Mastered';}
+   return {direction,state,independent:es.length,matched:matches.length};
+  });
+  const state=facets.length&&facets.every(f=>f.state==='Mastered')?'Mastered':facets.some(f=>f.state==='Learning')?'Learning':facets.length&&facets.every(f=>['Practiced','Mastered'].includes(f.state))?'Practiced':facets.some(f=>f.state!=='Unknown')?'Familiar':'Unknown';
+  states[o.id]={state,facets,selfReports:observations.filter(e=>e.outcome==='selfReported').length};
+ }
+ return states;
+}
+export function unitProgress(sessions,unitId=UNIT.id){
+ const related=sessions.filter(s=>s.kind==='unit'&&s.target===unitId);
+ return {completed:related.some(s=>s.status==='completed'&&s.variant==='full'),checkpointCompleted:related.some(s=>s.status==='completed'&&s.records.some(r=>LEARNING_BY_ID[r.itemId].phase==='checkpoint')),attempts:related.length};
+}

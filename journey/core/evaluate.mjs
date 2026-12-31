@@ -10,6 +10,11 @@ export function evaluateItem(item,response){
   if(!Number.isInteger(response)||response<0||response>=item.options.length)return null;
   return response===item.correct?'matched':'unmatched';
  }
+ if(item.type==='order'){
+  if(!Array.isArray(response)||response.length!==item.tokens.length||new Set(response).size!==response.length||response.some(i=>!Number.isInteger(i)||i<0||i>=item.tokens.length))return null;
+  const orders=[item.tokens.map((_,i)=>i),...(item.acceptedOrders??[])];
+  return orders.some(order=>order.every((v,i)=>v===response[i]))?'matched':'unmatched';
+ }
  if(item.type==='typed'){
   if(typeof response!=='string'||!response.trim()||response.length>300)return null;
   return item.accepted.some(x=>normalizeJapanese(x)===normalizeJapanese(response))?'matched':'unmatched';

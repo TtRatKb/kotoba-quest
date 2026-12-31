@@ -1,4 +1,4 @@
-/* R1 isolated browser smoke. Never open production or execute legacy pages. */
+/* R1–R3 isolated browser smoke. Never open production or execute legacy pages. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),path=require('node:path'),fs=require('node:fs/promises');
 const root=path.resolve(__dirname,'../..');
 const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMeanings:['test']}],kanjiPilot:{progress:{'kqk-001':{stage:2,due:321}}},grammar:{stage:3},story:{scene:'synthetic'}});
@@ -31,6 +31,7 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    const noOverflow=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow '+viewport.width+' '+page.url());
    const heading=async name=>{await page.getByRole('heading',{level:1,name,exact:true}).waitFor();await noOverflow();};
    const settings=async()=>{await page.locator(viewport.width<=660?'.mobile-settings':'.sidebar-bottom a[href="#settings"]').click();};
+   await page.clock.install({time:new Date('2026-01-01T10:00:00Z')});
    await page.goto(origin+'/journey.html');await heading('Dein neuer Lernweg');
    assert.equal(await page.locator('.skill-state').count(),8);
    assert.equal(await page.locator('a[href="./cloud.html"]').count(),2);
@@ -74,10 +75,28 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    assert.equal(await page.locator('.session-host .mono').innerText(),sessionId);
    await page.getByRole('button',{name:'Finish with partial result'}).click();await page.locator('#confirm-end').click();await heading('Competency profile');
    await page.getByText('Your placement result',{exact:true}).waitFor();await page.getByText('Tasks and models from the latest test',{exact:true}).waitFor();
+   // End-to-end R3 integrated unit, lesson feedback, checkpoint, independent review.
+   await page.locator('.nav a[href="#learn"]').click();await heading('Your learning path');
+   await page.locator('#start-unit').click();await heading('Learning session');
+   await page.locator('#begin-learning').click();
+   await page.locator('input[name=answer]').first().check();await page.locator('#submit-answer').click();
+   await page.getByText('Feedback',{exact:true}).waitFor();await page.locator('#learning-next').click();
+   let remaining=100;
+   while(await page.locator('#session-content').count()&&remaining--){
+    if(await page.locator('#learning-next').count())await page.locator('#learning-next').click();
+    else if(await page.locator('#skip-question').count())await page.locator('#skip-question').click();
+    else break;
+   }
+   await heading('Competency profile');await page.getByText('Unit completed',{exact:false}).first().waitFor();
+   await page.locator('.nav a[href="#practice"]').click();await heading('Practice');
+   await page.clock.fastForward(5*60*60*1000);await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
+   await page.locator('a[href="#practice"].primary').click();await heading('Practice');
+   await page.locator('#start-review').click();await heading('Learning session');
+   await page.locator('#skip-question').click();await page.locator('#learning-next').click();await heading('Competency profile');
    assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
    assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
    await context.close();
   }
-  console.log('Journey R1 browser smoke passed at 360px and 1280px');
+  console.log('Journey R1–R3 browser smoke passed at 360px and 1280px');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(err=>{console.error(err);process.exitCode=1;});

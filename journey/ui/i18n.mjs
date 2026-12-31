@@ -1,4 +1,5 @@
 import {R2_MESSAGES} from './placement-i18n.mjs';
+import {R3_MESSAGES} from './learning-i18n.mjs';
 // One string registry; translations apply to UI only, never item text or IDs.
 const de={
  skip:'Zum Inhalt',brand:'Kotoba Quest',journey:'Japanese Learning Journey',candidate:'Entwicklungsversion · R1',
@@ -48,7 +49,7 @@ const en={
  placementTitle:'Prepare your starting point',placementIntro:'Choose how thoroughly you want to assess your skills later. No time pressure, with pauses and optional production tasks.',
  quick:'Quick placement',detailed:'Detailed placement',quickRange:'20–40 tasks planned',detailedRange:'80–150 tasks planned',quickDesc:'A first overview of your strengths and gaps.',detailedDesc:'More independent evidence for a more differentiated recommendation.',prepare:'Prepare session',alreadyPrepared:'You already have a preparation. Resume or end it first.',sessionTitle:'Placement session',sessionPrepared:'Prepared',sessionPaused:'Paused',sessionUnavailable:'The item bank is not available yet.',sessionHint:'This session saves only your choice and ID. It contains no tasks and creates no competency evidence. R2 adds the shared exercise engine.',sessionNone:'No prepared session.',sessionId:'Session ID',pause:'Pause',continue:'Resume',end:'End preparation',endQuestion:'End this preparation? There is no learning evidence yet.',endConfirm:'End preparation',backHome:'Back to Home',navHidden:'Adventure is hidden.',noJs:'JavaScript required.',unsaved:'Unsaved changes',changeNotice:'Changes remain in the tab until export.'
 };
-export const MESSAGES=Object.freeze({de:Object.freeze({...de,...R2_MESSAGES.de}),en:Object.freeze({...en,...R2_MESSAGES.en})});
+export const MESSAGES=Object.freeze({de:Object.freeze({...de,...R2_MESSAGES.de,...R3_MESSAGES.de}),en:Object.freeze({...en,...R2_MESSAGES.en,...R3_MESSAGES.en})});
 export function t(locale,key,vars={}){
  const message=MESSAGES[locale]?.[key]??MESSAGES.de[key]??key;
  return message.replace(/\{(\w+)\}/g,(_,name)=>String(vars[name]??'{'+name+'}'));
