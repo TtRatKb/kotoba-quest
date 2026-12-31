@@ -4,7 +4,7 @@
   "short_name": "Kotoba",
   "lang": "de",
   "description": "Japanisch lernen mit Kotoba Quest und kurzen Daily Quests.",
-  "start_url": "./cloud.html?source=homescreen",
+  "start_url": "./journey.html?source=homescreen",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f8f3ff",

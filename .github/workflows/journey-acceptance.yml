@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "journey.html"
+      - "index.html"
+      - "cloud.html"
+      - "kotoba.webmanifest"
+      - "tests/daily-pwa.test.mjs"
       - "journey/**"
       - "tests/journey-*.test.mjs"
       - "tests/browser/journey.cjs"

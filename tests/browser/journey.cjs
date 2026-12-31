@@ -5,10 +5,12 @@ const output=process.env.JOURNEY_QA_OUTPUT||'/tmp/journey-acceptance';
 const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMeanings:['test']}],kanjiPilot:{progress:{'kqk-001':{stage:2,due:321}}},grammar:{stage:3},story:{scene:'synthetic'}});
 (async()=>{
  const server=http.createServer(async(req,res)=>{
-  const pathname=new URL(req.url,'http://localhost').pathname;
-  if(pathname!=='/journey.html'&&!pathname.startsWith('/journey/')){res.writeHead(404);res.end();return;}
-  const file=path.resolve(root,pathname.slice(1));if(!file.startsWith(root+'/')||!/\.(html|mjs|css)$/.test(file)){res.writeHead(404);res.end();return;}
-  try{res.setHeader('Content-Type',file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':'text/javascript');res.end(await fs.readFile(file));}catch{res.writeHead(404);res.end();}
+  const raw=new URL(req.url,'http://localhost').pathname;
+  const pathname=raw.replace(/^\/kotoba-quest(?=\/)/,'/');
+  const allowed=pathname==='/'||['/index.html','/cloud.html','/journey.html','/kotoba.webmanifest'].includes(pathname)||/^\/journey\/[^?]+\.(?:js|mjs|css)$/.test(pathname)||/^\/assets\/kotoba\/icon-\d+-v1\.png$/.test(pathname);
+  if(!allowed){res.writeHead(404);res.end();return;}
+  const file=path.resolve(root,pathname==='/'?'index.html':pathname.slice(1));if(!file.startsWith(root+'/')){res.writeHead(404);res.end();return;}
+  try{res.setHeader('Content-Type',file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':file.endsWith('.png')?'image/png':file.endsWith('.webmanifest')?'application/manifest+json':'text/javascript');res.end(await fs.readFile(file));}catch{res.writeHead(404);res.end();}
  });
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  let browser;
@@ -19,17 +21,30 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
   for(const viewport of [{width:360,height:800},{width:1280,height:850}]){
    const context=await browser.newContext({viewport,acceptDownloads:true});const page=await context.newPage(),errors=[],requests=[],denied=[];
    page.on('pageerror',e=>errors.push(String(e)));
-   await context.route('**/*',r=>{const url=r.request().url();requests.push(url);if(url.startsWith(origin+'/journey/')||url===origin+'/journey.html'||url.startsWith('blob:'))return r.continue();denied.push(url);return r.abort();});
+   let launchPhase=true;
+   // Authorize only local documents and Journey assets. Any speculative legacy
+   // assets during the redirect are blocked; actual legacy app is never run.
+   await context.route('**/*',r=>{
+    const url=r.request().url();requests.push(url);
+    if(url.startsWith('blob:'))return r.continue();
+    if(!url.startsWith(origin+'/')){denied.push(url);return r.abort();}
+    const parsed=new URL(url),p=parsed.pathname.replace(/^\/kotoba-quest(?=\/)/,'/');
+    if(p==='/journey.html'||p.startsWith('/journey/')||p==='/kotoba.webmanifest'||p.startsWith('/assets/kotoba/'))return r.continue();
+    if(launchPhase&&(p==='/'||p==='/cloud.html'&&parsed.search==='?source=homescreen'))return r.continue();
+    if(!launchPhase)denied.push(url);
+    return r.abort();
+   });
    // Seed test storage exclusively through test harness, then block all app reads/writes of storage/IDB/caches.
+   const storageEvents=[];await context.exposeBinding('reportStorageAttempt',(_,k)=>storageEvents.push(k));
    await context.addInitScript(seed=>{
     const native={get:Storage.prototype.getItem,set:Storage.prototype.setItem};
     if(native.get.call(localStorage,'kotobaQuestDataV3')===null)native.set.call(localStorage,'kotobaQuestDataV3',seed);
     window.testLegacy=()=>native.get.call(localStorage,'kotobaQuestDataV3');
     window.storageAttempts=[];
-    for(const k of ['getItem','setItem','removeItem','clear','key'])Storage.prototype[k]=()=>{window.storageAttempts.push(k);throw Error('Storage disabled');};
-    for(const k of ['open','deleteDatabase'])indexedDB[k]=()=>{window.storageAttempts.push('idb-'+k);throw Error('IDB disabled');};
-    if(window.caches)for(const k of ['open','delete','keys','match','has'])caches[k]=()=>{window.storageAttempts.push('cache-'+k);throw Error('Cache disabled');};
-    if(navigator.serviceWorker)navigator.serviceWorker.register=()=>{window.storageAttempts.push('worker');throw Error('SW disabled');};
+    for(const k of ['getItem','setItem','removeItem','clear','key'])Storage.prototype[k]=()=>{window.storageAttempts.push(k);window.reportStorageAttempt(k);throw Error('Storage disabled');};
+    for(const k of ['open','deleteDatabase'])indexedDB[k]=()=>{window.storageAttempts.push('idb-'+k);window.reportStorageAttempt('idb-'+k);throw Error('IDB disabled');};
+    if(window.caches)for(const k of ['open','delete','keys','match','has'])caches[k]=()=>{window.storageAttempts.push('cache-'+k);window.reportStorageAttempt('cache-'+k);throw Error('Cache disabled');};
+    if(navigator.serviceWorker)navigator.serviceWorker.register=()=>{window.storageAttempts.push('worker');window.reportStorageAttempt('worker');throw Error('SW disabled');};
    },legacy);
    // No reliance on actual OS-installed Japanese voices. Exercise the missing-voice path deterministically.
    await context.addInitScript(()=>{Object.defineProperty(window.speechSynthesis,'getVoices',{value:()=>[]});});
@@ -39,7 +54,19 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    const heading=async name=>{await page.getByRole('heading',{level:1,name,exact:true}).waitFor();await noOverflow();};
    const settings=async()=>{await page.locator(viewport.width<=660?'.mobile-settings':'.sidebar-bottom a[href="#settings"]').click();};
    await page.clock.install({time:new Date('2026-01-01T10:00:00Z')});
-   await page.goto(origin+'/journey.html');await heading('Dein neuer Lernweg');
+   await page.goto(origin+'/kotoba-quest/');await heading('Dein neuer Lernweg');
+   assert.equal(new URL(page.url()).pathname,'/kotoba-quest/journey.html');
+   await page.goto(origin+'/kotoba-quest/cloud.html?source=homescreen');await heading('Dein neuer Lernweg');
+   assert.equal(new URL(page.url()).pathname,'/kotoba-quest/journey.html');
+   assert.equal(new URL(page.url()).search,'?source=homescreen');
+   assert.deepEqual(storageEvents,[]);assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
+   // Direct entry documents are available unchanged apart from navigation;
+   // inspect HTML via HTTP, never boot legacy app with production state.
+   for(const name of ['index.html','cloud.html']){
+    const response=await context.request.get(origin+'/kotoba-quest/'+name);assert.equal(response.status(),200);
+    const html=await response.text();assert.match(html,/href="\.\/journey\.html"/);assert.match(html,/kotobaQuestDataV3/);
+   }
+   launchPhase=false;await page.goto(origin+'/kotoba-quest/journey.html');await heading('Dein neuer Lernweg');
    assert.equal(await page.locator('.skill-state').count(),8);
    assert.equal(await page.locator('a[href="./cloud.html"]').count(),2);await snapshot('home');
    await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'skip-link');await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement.id),'main-content');
@@ -130,9 +157,9 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    const reviewed=await downloadProfile();assert(reviewed.reviewRecords.some(r=>r.attempts>0));assert(reviewed.evidence.some(e=>e.mode==='review'&&e.outcome==='matched'));
    await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
    assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
-   assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
+   assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(storageEvents,[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
    await context.close();
   }
-  console.log('Journey R1–R3 browser smoke passed at 360px and 1280px');
+  console.log('Journey R1–R3 cutover and browser smoke passed at 360px and 1280px');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(err=>{console.error(err);process.exitCode=1;});

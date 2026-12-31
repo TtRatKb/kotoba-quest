@@ -9,8 +9,9 @@ test('Journey dependency graph stays inside its own modules, no browser/legacy s
  const walk=dir=>readdirSync(new URL(dir,base),{withFileTypes:true}).flatMap(f=>f.isDirectory()?walk(dir+'/'+f.name):[dir+'/'+f.name]);
  const files=walk('journey').filter(f=>f.endsWith('.mjs'));
  const html=readFileSync(new URL('journey.html',base),'utf8');
+ assert.match(html,/rel="manifest" href="\.\/kotoba\.webmanifest"/);
  assert.match(html,/src="\.\/journey\/ui\/app\.mjs"/);
- assert.doesNotMatch(html,/<iframe|service-worker|firebase|manifest|<script(?![^>]*journey\/ui\/app)/i);
+ assert.doesNotMatch(html,/<iframe|service-worker|firebase|<script(?![^>]*journey\/ui\/app)/i);
  for(const file of files){
   const source=readFileSync(new URL(file,base),'utf8');
   assert.doesNotMatch(source,/\b(?:localStorage|sessionStorage|indexedDB|firebase|Storage\.prototype|fetch|XMLHttpRequest|sendBeacon|serviceWorker|WebSocket)\b/,file);
