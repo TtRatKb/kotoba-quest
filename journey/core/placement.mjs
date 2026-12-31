@@ -1,13 +1,15 @@
 import {BANK_VERSION as BASE_BANK_VERSION,BANDS,SKILLS,OPEN_SKILLS,ITEMS as BASE_ITEMS} from '../content/placement-bank.mjs';
-import {R6_BANK_VERSION as BANK_VERSION,ALL_PLACEMENT_ITEMS as ITEMS,ALL_PLACEMENT_BY_ID as BY_ID} from '../content/placement-r6.mjs';
+import {R6B_BANK_VERSION as BANK_VERSION,ALL_PLACEMENT_ITEMS as ITEMS,ALL_PLACEMENT_BY_ID as BY_ID} from '../content/placement-r6b.mjs';
+import {R6_BANK_VERSION,ALL_PLACEMENT_ITEMS as R6A_ITEMS} from '../content/placement-r6.mjs';
 import {evaluateItem} from './evaluate.mjs';
 export {BANK_VERSION,BANDS,SKILLS,OPEN_SKILLS,BY_ID};
 const BASE_RULE_VERSION='adaptive-editorial-v1';
-export const RULE_VERSION='adaptive-editorial-v2';
-export const supportedPlacementVersion=s=>(s.contentVersion===BASE_BANK_VERSION&&s.ruleVersion===BASE_RULE_VERSION)||(s.contentVersion===BANK_VERSION&&s.ruleVersion===RULE_VERSION);
+const R6A_RULE_VERSION='adaptive-editorial-v2';
+export const RULE_VERSION='adaptive-editorial-v3';
+export const supportedPlacementVersion=s=>(s.contentVersion===BASE_BANK_VERSION&&s.ruleVersion===BASE_RULE_VERSION)||(s.contentVersion===R6_BANK_VERSION&&s.ruleVersion===R6A_RULE_VERSION)||(s.contentVersion===BANK_VERSION&&s.ruleVersion===RULE_VERSION);
 export const LIMITS=Object.freeze({quick:{min:5,max:6},detailed:{min:14,max:18}});
 const grouped=items=>Object.fromEntries([...SKILLS,...OPEN_SKILLS].map(s=>[s,items.filter(i=>i.skill===s)]));
-const bySkill=grouped(ITEMS),baseBySkill=grouped(BASE_ITEMS);
+const bySkill=grouped(ITEMS),baseBySkill=grouped(BASE_ITEMS),r6aBySkill=grouped(R6A_ITEMS);
 const index=b=>BANDS.indexOf(b);
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;};
 const order=(items,seed)=>[...items].sort((a,b)=>hash(seed+'|'+a.id)-hash(seed+'|'+b.id)||a.id.localeCompare(b.id));
@@ -61,7 +63,7 @@ function targetBands(session,skill){
 export function currentItem(session){
  if(!session||session.status==='paused')return null;
  const used=new Set(session.records.map(r=>r.itemId)),prior=new Set(session.priorItemIds);
- const catalogue=session.contentVersion===BASE_BANK_VERSION?baseBySkill:bySkill;
+ const catalogue=session.contentVersion===BASE_BANK_VERSION?baseBySkill:session.contentVersion===R6_BANK_VERSION?r6aBySkill:bySkill;
  // Round-robin strands, stopping each independently once evidence/budget allows.
  const candidates=SKILLS.filter(s=>needsMore(session,s)).sort((a,b)=>recordsFor(session.records,a).length-recordsFor(session.records,b).length||SKILLS.indexOf(a)-SKILLS.indexOf(b));
  for(const skill of candidates){

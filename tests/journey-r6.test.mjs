@@ -69,9 +69,9 @@ test('new placement coverage per N5–N2 strand; diagnostic items not copied fro
   assert.ok(!ALL_LEARNING_ITEMS.some(t=>t.id===i.id||(i.stimulus&&JSON.stringify(t.stimulus)===JSON.stringify(i.stimulus))||(i.audioText&&t.audioText===i.audioText)));
  }
  let p=prepareSession(createProfile({now}),'detailed',{now,startBand:'N3',id:'10000000-0000-4000-8000-000000000022'});
- assert.equal(p.activeSession.contentVersion,R6_BANK_VERSION);
+ assert.equal(p.activeSession.contentVersion,'journey-placement-v3');
  while(p.activeSession){const i=currentItem(p.activeSession);if(i.audioText)p=markPlacementSupport(p,i.id,'heard',now);const result=submitPlacement(p,i.id,answer(i),now);assert.ok(result.ok,i.id);p=result.profile;}
- assert.ok(p.evidence.some(e=>e.itemId.startsWith('jp-place-v2-')&&e.independent));assert.deepEqual(p.reviewRecords,[]);
+ assert.ok(p.evidence.some(e=>/^jp-place-v[23]-/.test(e.itemId)&&e.independent));assert.deepEqual(p.reviewRecords,[]);
  assert.deepEqual(parseProfile(exportProfile(p)).profile,p);
 });
 test('R5 profile exact replay, plus N2-focused daily plan with no device audio',()=>{
@@ -80,7 +80,7 @@ test('R5 profile exact replay, plus N2-focused daily plan with no device audio',
  assert.equal(loaded.profile.activeSession.ruleVersion,'journey-daily-v1');assert.equal(loaded.profile.placements[0].contentVersion,'journey-placement-v1');
  const p=setPreferences(createProfile({now}),{dailyMinutes:20,focusBand:'N2',focusSkill:'grammar'},now);
  const d=dailyDraft(p,{now,sessionId:'10000000-0000-4000-8000-000000000033',audioAvailable:false});
- assert.equal(ALL_OBJECTIVE_BY_ID[d.selectedTarget].band,'N2');assert.ok(d.session.planIds.every(id=>!LEARNING_BY_ID[id].audioText));assert.equal(d.session.ruleVersion,'journey-daily-v2');
+ assert.equal(ALL_OBJECTIVE_BY_ID[d.selectedTarget].band,'N2');assert.ok(d.session.planIds.every(id=>!LEARNING_BY_ID[id].audioText));assert.equal(d.session.ruleVersion,'journey-daily-v3');
  assert.ok(d.session.planIds.some(id=>LEARNING_BY_ID[id].skill==='reading'&&LEARNING_BY_ID[id].band==='N2'));
  const s=d.session;const done=finish(startLearning(p,'daily',s.target,s.variant,{now,id:s.sessionId,filterSkill:s.filterSkill}));assert.deepEqual(parseProfile(exportProfile(done)).profile,done);
 });

@@ -1,18 +1,20 @@
 /* Journey-only unit, subject, free-practice and due-review plans. No persistence side effects. */
 import {UNIT,UNIT_ID,LEARNING_ITEMS as BASE_ITEMS,CURRICULUM_VERSION as BASE_VERSION} from '../content/curriculum.mjs';
 import {ALL_LEARNING_ITEMS as R4_ITEMS,R4_CONTENT_VERSION} from '../content/extension-r4.mjs';
-import {ALL_LEARNING_ITEMS as LEARNING_ITEMS,ALL_LEARNING_BY_ID as LEARNING_BY_ID,ALL_OBJECTIVES as OBJECTIVES,ALL_OBJECTIVE_BY_ID as OBJECTIVE_BY_ID,R6_CONTENT_VERSION as CURRICULUM_VERSION,UNITS,UNIT_BY_ID} from '../content/curriculum-r6.mjs';
-import {DAILY_RULE_VERSION,CURRENT_DAILY_RULE_VERSION,buildDailySequence,dailyItemMode} from './daily-sequence.mjs';
+import {ALL_LEARNING_ITEMS as LEARNING_ITEMS,ALL_LEARNING_BY_ID as LEARNING_BY_ID,ALL_OBJECTIVES as OBJECTIVES,ALL_OBJECTIVE_BY_ID as OBJECTIVE_BY_ID,R6B_CONTENT_VERSION as CURRICULUM_VERSION,UNITS,UNIT_BY_ID} from '../content/curriculum-r6b.mjs';
+import {ALL_LEARNING_ITEMS as R6A_ITEMS,R6_CONTENT_VERSION,UNIT_BY_ID as R6A_UNIT_BY_ID} from '../content/curriculum-r6.mjs';
+import {DAILY_RULE_VERSION,R6A_DAILY_RULE_VERSION,CURRENT_DAILY_RULE_VERSION,buildDailySequence,dailyItemMode} from './daily-sequence.mjs';
 import {validRecord,makeExerciseRecord,independent} from './placement.mjs';
 export {UNIT,UNIT_ID,UNITS,UNIT_BY_ID,OBJECTIVES,OBJECTIVE_BY_ID,LEARNING_BY_ID,CURRICULUM_VERSION};
 export const KINDS=Object.freeze(['unit','subject','free','review','skill','daily']);
 export const MAX_LEARNING_SESSIONS=40;
 const hour=3600000,day=24*hour,delay=[4*hour,day,3*day,7*day,14*day,30*day,60*day];
 const R4_RULE='journey-review-v2';
-export const REVIEW_RULE_VERSION='journey-review-v3';
+const R6A_RULE='journey-review-v3';
+export const REVIEW_RULE_VERSION='journey-review-v4';
 const BASE_RULE='journey-review-v1';
 const itemsFor=(catalogue,id,phase)=>catalogue.filter(i=>i.objectiveId===id&&i.phase===phase);
-const catalogueFor=rule=>rule===BASE_RULE?BASE_ITEMS:[R4_RULE,DAILY_RULE_VERSION].includes(rule)?R4_ITEMS:LEARNING_ITEMS;
+const catalogueFor=rule=>rule===BASE_RULE?BASE_ITEMS:[R4_RULE,DAILY_RULE_VERSION].includes(rule)?R4_ITEMS:[R6A_RULE,R6A_DAILY_RULE_VERSION].includes(rule)?R6A_ITEMS:LEARNING_ITEMS;
 export const reviewKey=i=>i.objectiveId+'|'+i.direction;
 const dateAfter=(stamp,ms)=>new Date(Date.parse(stamp)+ms).toISOString();
 const usable=r=>['matched','unmatched'].includes(r.outcome)&&r.support==='none'&&!r.guessed;
@@ -46,12 +48,12 @@ function chooseCheckpoint(items,sessions,seed,filterSkill){
 }
 export function planLearning({kind,target,variant,filterSkill,createdAt,sessionId,ruleVersion=REVIEW_RULE_VERSION},sessions,reviewRecords){
  if(kind==='daily'){
-  if(![DAILY_RULE_VERSION,CURRENT_DAILY_RULE_VERSION].includes(ruleVersion))return null;
+  if(![DAILY_RULE_VERSION,R6A_DAILY_RULE_VERSION,CURRENT_DAILY_RULE_VERSION].includes(ruleVersion))return null;
   const base={kind,target,variant,filterSkill,createdAt,sessionId,ruleVersion};
-  const reviews=planLearning({...base,kind:'review',target:null,variant:'due',filterSkill:null,ruleVersion:ruleVersion===DAILY_RULE_VERSION?R4_RULE:REVIEW_RULE_VERSION},sessions,reviewRecords);
+  const reviews=planLearning({...base,kind:'review',target:null,variant:'due',filterSkill:null,ruleVersion:ruleVersion===DAILY_RULE_VERSION?R4_RULE:ruleVersion===R6A_DAILY_RULE_VERSION?R6A_RULE:REVIEW_RULE_VERSION},sessions,reviewRecords);
   return buildDailySequence(base,sessions,reviews,catalogueFor(ruleVersion),LEARNING_BY_ID);
  }
- if(![BASE_RULE,R4_RULE,REVIEW_RULE_VERSION].includes(ruleVersion))return null;
+ if(![BASE_RULE,R4_RULE,R6A_RULE,REVIEW_RULE_VERSION].includes(ruleVersion))return null;
  const classic=ruleVersion===BASE_RULE, catalogue=catalogueFor(ruleVersion);
  const poolFor=(id,phase)=>itemsFor(catalogue,id,phase);
  if(kind==='review'){
@@ -86,7 +88,7 @@ export function planLearning({kind,target,variant,filterSkill,createdAt,sessionI
   return interleave(chooseCheckpoint(catalogue.filter(i=>i.skill===filterSkill&&i.phase==='checkpoint'),sessions,sessionId,filterSkill)).map(i=>i.id);
  }
  if(!['unit','subject','free'].includes(kind))return null;
- const selectedUnit=ruleVersion===REVIEW_RULE_VERSION?UNIT_BY_ID[target]:target===UNIT.id?UNIT:null;
+ const selectedUnit=ruleVersion===REVIEW_RULE_VERSION?UNIT_BY_ID[target]:ruleVersion===R6A_RULE?R6A_UNIT_BY_ID[target]:target===UNIT.id?UNIT:null;
  const ids=kind==='unit'&&selectedUnit&&filterSkill===null?selectedUnit.objectiveIds:kind!=='unit'&&OBJECTIVE_BY_ID[target]?[target]:null;
  if(!ids||!(kind==='free'?variant==='practice':['full','checkpoint'].includes(variant))||!(filterSkill===null||ids.every(id=>OBJECTIVE_BY_ID[id].skills.includes(filterSkill))))return null;
  const matches=i=>ids.includes(i.objectiveId)&&(filterSkill===null||i.skill===filterSkill);
@@ -115,7 +117,7 @@ export function appendLearning(s,r,time){
 }
 export function validLearningSequence(s,sessions,reviewRecords){
  const keys=['sessionId','profileId','kind','target','variant','filterSkill','status','contentVersion','ruleVersion','planIds','cursor','records','priorItemIds','pending','introDone','feedback','createdAt','updatedAt'];
- if(!s||Object.keys(s).length!==keys.length||keys.some(k=>!Object.hasOwn(s,k))||!KINDS.includes(s.kind)||!((s.contentVersion===BASE_VERSION&&s.ruleVersion===BASE_RULE)||(s.contentVersion===R4_CONTENT_VERSION&&[R4_RULE,DAILY_RULE_VERSION].includes(s.ruleVersion))||(s.contentVersion===CURRICULUM_VERSION&&[REVIEW_RULE_VERSION,CURRENT_DAILY_RULE_VERSION].includes(s.ruleVersion)))||
+ if(!s||Object.keys(s).length!==keys.length||keys.some(k=>!Object.hasOwn(s,k))||!KINDS.includes(s.kind)||!((s.contentVersion===BASE_VERSION&&s.ruleVersion===BASE_RULE)||(s.contentVersion===R4_CONTENT_VERSION&&[R4_RULE,DAILY_RULE_VERSION].includes(s.ruleVersion))||(s.contentVersion===R6_CONTENT_VERSION&&[R6A_RULE,R6A_DAILY_RULE_VERSION].includes(s.ruleVersion))||(s.contentVersion===CURRICULUM_VERSION&&[REVIEW_RULE_VERSION,CURRENT_DAILY_RULE_VERSION].includes(s.ruleVersion)))||
  !Array.isArray(s.records)||s.records.length>100||!Array.isArray(s.planIds)||s.cursor!==s.records.length||s.cursor>s.planIds.length||!Array.isArray(s.priorItemIds)||JSON.stringify(s.priorItemIds)!==JSON.stringify(previousLearningIds(sessions))||
  typeof s.introDone!=='boolean'||typeof s.feedback!=='boolean'||(!s.introDone&&s.cursor!==0))return false;
  const expected=planLearning(s,sessions,reviewRecords);
