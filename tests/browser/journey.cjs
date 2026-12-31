@@ -6,7 +6,7 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
 (async()=>{
  const server=http.createServer(async(req,res)=>{
   const raw=new URL(req.url,'http://localhost').pathname;
-  const pathname=raw.replace(/^\/kotoba-quest(?=\/)/,'/');
+  const pathname=raw.replace(/^\/kotoba-quest(?=\/)/,'');
   const allowed=pathname==='/'||['/index.html','/cloud.html','/journey.html','/kotoba.webmanifest'].includes(pathname)||/^\/journey\/[^?]+\.(?:js|mjs|css)$/.test(pathname)||/^\/assets\/kotoba\/icon-\d+-v1\.png$/.test(pathname);
   if(!allowed){res.writeHead(404);res.end();return;}
   const file=path.resolve(root,pathname==='/'?'index.html':pathname.slice(1));if(!file.startsWith(root+'/')){res.writeHead(404);res.end();return;}
@@ -28,7 +28,7 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
     const url=r.request().url();requests.push(url);
     if(url.startsWith('blob:'))return r.continue();
     if(!url.startsWith(origin+'/')){denied.push(url);return r.abort();}
-    const parsed=new URL(url),p=parsed.pathname.replace(/^\/kotoba-quest(?=\/)/,'/');
+    const parsed=new URL(url),p=parsed.pathname.replace(/^\/kotoba-quest(?=\/)/,'');
     if(p==='/journey.html'||p.startsWith('/journey/')||p==='/kotoba.webmanifest'||p.startsWith('/assets/kotoba/'))return r.continue();
     if(launchPhase&&(p==='/'||p==='/cloud.html'&&parsed.search==='?source=homescreen'))return r.continue();
     if(!launchPhase)denied.push(url);
@@ -54,9 +54,9 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    const heading=async name=>{await page.getByRole('heading',{level:1,name,exact:true}).waitFor();await noOverflow();};
    const settings=async()=>{await page.locator(viewport.width<=660?'.mobile-settings':'.sidebar-bottom a[href="#settings"]').click();};
    await page.clock.install({time:new Date('2026-01-01T10:00:00Z')});
-   await page.goto(origin+'/kotoba-quest/');await heading('Dein neuer Lernweg');
+   await page.goto(origin+'/kotoba-quest/',{waitUntil:'commit'});await heading('Dein neuer Lernweg');
    assert.equal(new URL(page.url()).pathname,'/kotoba-quest/journey.html');
-   await page.goto(origin+'/kotoba-quest/cloud.html?source=homescreen');await heading('Dein neuer Lernweg');
+   await page.goto(origin+'/kotoba-quest/cloud.html?source=homescreen',{waitUntil:'commit'});await heading('Dein neuer Lernweg');
    assert.equal(new URL(page.url()).pathname,'/kotoba-quest/journey.html');
    assert.equal(new URL(page.url()).search,'?source=homescreen');
    assert.deepEqual(storageEvents,[]);assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
