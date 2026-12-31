@@ -1,0 +1,217 @@
+{
+  "schema": "kotoba-journey-profile",
+  "schemaVersion": 4,
+  "profileId": "10000000-0000-4000-8000-000000000001",
+  "revision": 9,
+  "createdAt": "2026-01-01T10:00:00.000Z",
+  "updatedAt": "2026-01-02T10:00:00.000Z",
+  "preferences": {
+    "uiLanguage": "de",
+    "answerLanguage": "de",
+    "adventureVisible": true,
+    "dailyMinutes": 20,
+    "selfReportedStart": null,
+    "focusSkill": null,
+    "focusBand": null,
+    "furigana": false
+  },
+  "answerVariants": [],
+  "evidence": [
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:books-v1:impression:jp-understand:lesson:0",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "books-v1:impression:jp-understand:lesson:0",
+      "objectiveId": "journey:books:impression",
+      "objectiveIds": [
+        "journey:books:impression"
+      ],
+      "skill": "vocabularyReception",
+      "subskill": "vocabularyReception",
+      "band": "N3",
+      "direction": "jp-understand",
+      "mode": "lesson",
+      "outcome": "matched",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 3,
+      "contentVersion": "journey-books-v2",
+      "rubricCount": null
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:books-v1:impression:produce-jp:lesson:0",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "books-v1:impression:produce-jp:lesson:0",
+      "objectiveId": "journey:books:impression",
+      "objectiveIds": [
+        "journey:books:impression"
+      ],
+      "skill": "vocabularyProduction",
+      "subskill": "vocabularyProduction",
+      "band": "N3",
+      "direction": "produce-jp",
+      "mode": "lesson",
+      "outcome": "matched",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": false,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 3,
+      "contentVersion": "journey-books-v2",
+      "rubricCount": null
+    },
+    {
+      "eventId": "10000000-0000-4000-8000-000000000002:books-v1:impression:produce-jp:checkpoint:1",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "itemId": "books-v1:impression:produce-jp:checkpoint:1",
+      "objectiveId": "journey:books:impression",
+      "objectiveIds": [
+        "journey:books:impression"
+      ],
+      "skill": "vocabularyProduction",
+      "subskill": "vocabularyProduction",
+      "band": "N3",
+      "direction": "produce-jp",
+      "mode": "checkpoint",
+      "outcome": "matched",
+      "support": "none",
+      "guessed": false,
+      "repeated": false,
+      "heard": false,
+      "independent": true,
+      "recordedAt": "2026-01-01T10:00:00.000Z",
+      "schemaVersion": 3,
+      "contentVersion": "journey-books-v2",
+      "rubricCount": null
+    }
+  ],
+  "reviewRecords": [
+    {
+      "key": "journey:books:impression|jp-understand",
+      "objectiveId": "journey:books:impression",
+      "direction": "jp-understand",
+      "stage": 0,
+      "dueAt": "2026-01-01T14:00:00.000Z",
+      "attempts": 0,
+      "lastEventId": "10000000-0000-4000-8000-000000000002:books-v1:impression:jp-understand:lesson:0",
+      "lastReviewedAt": null,
+      "lastItemId": null,
+      "lastOutcome": "seeded",
+      "seededAt": "2026-01-01T10:00:00.000Z"
+    },
+    {
+      "key": "journey:books:impression|produce-jp",
+      "objectiveId": "journey:books:impression",
+      "direction": "produce-jp",
+      "stage": 0,
+      "dueAt": "2026-01-01T14:00:00.000Z",
+      "attempts": 0,
+      "lastEventId": "10000000-0000-4000-8000-000000000002:books-v1:impression:produce-jp:checkpoint:1",
+      "lastReviewedAt": null,
+      "lastItemId": null,
+      "lastOutcome": "seeded",
+      "seededAt": "2026-01-01T10:00:00.000Z"
+    }
+  ],
+  "placements": [],
+  "learningSessions": [
+    {
+      "sessionId": "10000000-0000-4000-8000-000000000002",
+      "profileId": "10000000-0000-4000-8000-000000000001",
+      "kind": "subject",
+      "target": "journey:books:impression",
+      "variant": "full",
+      "filterSkill": null,
+      "createdAt": "2026-01-01T10:00:00.000Z",
+      "status": "completed",
+      "contentVersion": "journey-books-v2",
+      "ruleVersion": "journey-review-v2",
+      "planIds": [
+        "books-v1:impression:jp-understand:lesson:0",
+        "books-v1:impression:produce-jp:lesson:0",
+        "books-v1:impression:produce-jp:checkpoint:1"
+      ],
+      "cursor": 3,
+      "records": [
+        {
+          "itemId": "books-v1:impression:jp-understand:lesson:0",
+          "outcome": "matched",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "books-v1:impression:produce-jp:lesson:0",
+          "outcome": "matched",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        },
+        {
+          "itemId": "books-v1:impression:produce-jp:checkpoint:1",
+          "outcome": "matched",
+          "support": "none",
+          "guessed": false,
+          "heard": false,
+          "language": "de",
+          "rubricCount": null,
+          "repeated": false,
+          "answeredAt": "2026-01-01T10:00:00.000Z"
+        }
+      ],
+      "priorItemIds": [],
+      "pending": {
+        "support": "none",
+        "heard": false
+      },
+      "introDone": true,
+      "feedback": false,
+      "updatedAt": "2026-01-01T10:00:00.000Z"
+    }
+  ],
+  "activeSession": {
+    "sessionId": "10000000-0000-4000-8000-000000000003",
+    "profileId": "10000000-0000-4000-8000-000000000001",
+    "kind": "review",
+    "target": null,
+    "variant": "due",
+    "filterSkill": null,
+    "createdAt": "2026-01-02T10:00:00.000Z",
+    "status": "paused",
+    "contentVersion": "journey-books-v2",
+    "ruleVersion": "journey-review-v2",
+    "planIds": [
+      "books-v1:impression:produce-jp:review:3"
+    ],
+    "cursor": 0,
+    "records": [],
+    "priorItemIds": [
+      "books-v1:impression:jp-understand:lesson:0",
+      "books-v1:impression:produce-jp:checkpoint:1",
+      "books-v1:impression:produce-jp:lesson:0"
+    ],
+    "pending": {
+      "support": "none",
+      "heard": false
+    },
+    "introDone": true,
+    "feedback": false,
+    "updatedAt": "2026-01-02T10:00:00.000Z"
+  }
+}

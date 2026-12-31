@@ -5,7 +5,7 @@ export function sessionHost({session,t,onPause,onResume,onEnd,confirmEnd,onCance
  const paused=session.status==='paused';
  const content=renderContent?.(session)??h('div',{class:'state-panel'},h('h2',{},t('sessionUnavailable')),h('p',{},t('sessionHint')));
  return h('section',{class:'session-host panel','aria-labelledby':'session-kind'},
-  h('header',{class:'session-header'},h('div',{},h('p',{class:'eyebrow'},t(session.kind==='placement'?'placement':'learningTitle')),h('h2',{id:'session-kind'},t(session.variant)),h('p',{class:'muted'},session.kind==='placement'?t(session.variant+'Range'):t('taskCount',{n:session.planIds.length}))),h('span',{class:'status'},t(paused?'sessionPaused':'sessionPrepared'))),
+  h('header',{class:'session-header'},h('div',{},h('p',{class:'eyebrow'},t(session.kind==='placement'?'placement':'learningTitle')),h('h2',{id:'session-kind'},t(session.kind==='daily'?'dailySessionTitle':session.variant)),h('p',{class:'muted'},session.kind==='placement'?t(session.variant+'Range'):t('taskCount',{n:session.planIds.length}))),h('span',{class:'status'},t(paused?'sessionPaused':'sessionPrepared'))),
   h('div',{id:'session-content','aria-live':'polite'},content),
   h('dl',{class:'meta'},h('dt',{},t('sessionId')),h('dd',{class:'mono'},session.sessionId)),
   confirmEnd?h('div',{class:'confirmation',role:'group','aria-label':t(session.kind==='placement'?'endQuestion':'learningEndQuestion')},

@@ -154,7 +154,7 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    const completed=await downloadProfile();assert.equal(completed.activeSession,null);assert(completed.reviewRecords.length>0);assert.equal(completed.answerVariants.length,1);assert(completed.evidence.some(e=>e.mode==='checkpoint'&&e.independent));
    await snapshot('progress');await page.locator('.nav a[href="#practice"]').click();await heading('Practice');
    await page.clock.fastForward(5*60*60*1000);await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
-   await page.locator('a[href="#practice"].primary').click();await heading('Practice');
+   await page.getByRole('link',{name:'All due reviews'}).click();await heading('Practice');
    await page.locator('#start-review').click();await heading('Learning session');
    const reviewPlan=(await downloadProfile()).activeSession.planIds;
    for(const id of reviewPlan){await answerTask(LEARNING_BY_ID[id]);await page.locator('#learning-next').click();}
@@ -165,11 +165,25 @@ const legacy=JSON.stringify({cards:[{id:'kc2k-0001',stage:4,due:123,acceptedMean
    const skillPlan=(await downloadProfile()).activeSession.planIds;
    for(const id of skillPlan){assert.equal(LEARNING_BY_ID[id].skill,'grammar');await answerTask(LEARNING_BY_ID[id]);}
    await heading('Competency profile');
+   await page.clock.fastForward(8*24*60*60*1000);
    await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
+   await page.getByText('Welcome back!',{exact:false}).waitFor();await page.locator('#home-minutes').selectOption('20');
+   await page.locator('#daily-minimum').click();await page.locator('#start-daily').click();await heading('Learning session');
+   const daily=(await downloadProfile()).activeSession;assert.equal(daily.kind,'daily');assert.match(daily.variant,/^daily-minimum-5-text$/);assert.equal(daily.target,null);
+   assert(daily.planIds.every(id=>!LEARNING_BY_ID[id].audioText));
+   await answerTask(LEARNING_BY_ID[daily.planIds[0]]);await page.locator('#learning-next').click();
+   if(daily.planIds.length>1){
+    await page.locator('#toggle-session').click();await page.locator('.nav a[href="#home"]').click();await heading('Your new learning journey');
+    await page.locator('#daily-resume').click();await heading('Learning session');assert.equal((await downloadProfile()).activeSession.sessionId,daily.sessionId);
+    await page.locator('#toggle-session').click();
+    for(const id of daily.planIds.slice(1)){await answerTask(LEARNING_BY_ID[id]);await page.locator('#learning-next').click();}
+   }
+   await heading('Your new learning journey');const dayDone=await downloadProfile();assert.equal(dayDone.activeSession,null);assert.equal(dayDone.learningSessions.at(-1).kind,'daily');
+   assert(dayDone.evidence.some(e=>e.sessionId===daily.sessionId));await snapshot('daily-home');
    assert.equal(await page.evaluate(()=>window.testLegacy()),legacy);
    assert.deepEqual(await page.evaluate(()=>window.storageAttempts),[]);assert.deepEqual(storageEvents,[]);assert.deepEqual(denied,[]);assert.deepEqual(errors,[]);
    await context.close();
   }
-  console.log('Journey R1–R4 cutover and browser smoke passed at 360px and 1280px');
+  console.log('Journey R1–R5 cutover and browser smoke passed at 360px and 1280px');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r));}
 })().catch(err=>{console.error(err);process.exitCode=1;});
